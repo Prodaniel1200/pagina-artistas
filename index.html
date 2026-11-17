@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hip Hop Kennedy</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="aviso gutter" id="aviso" role="note"></div>
+
+<header class="cab gutter">
+  <div class="cab-in">
+    <a class="marca" href="#inicio" aria-label="Hip Hop Kennedy, inicio"><span class="t">HIP HOP</span><span class="s">Kennedy</span></a>
+    <nav class="nav" id="nav" aria-label="Secciones"></nav>
+    <div class="usuario" id="usuario"></div>
+  </div>
+</header>
+
+<main class="gutter">
+  <div class="wrap" id="vista"><p class="sub">Cargando…</p></div>
+</main>
+
+<footer class="pie-pag gutter">
+  <div class="wrap fila">
+    <span>Proyecto de Informática Social · Universidad Católica de Colombia · 2026. Datos de prueba guardados solo en este navegador.</span>
+    <button class="btn sec mini" data-accion="reiniciar">Restaurar datos de prueba</button>
+  </div>
+</footer>
+
+<!-- Orden de carga: configuración → datos → API → pantallas -->
+<script src="js/config.js"></script>
+<script src="js/datos/semilla.js"></script>
+<script src="js/datos/adaptador-local.js"></script>
+<script src="js/datos/adaptador-rest.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
