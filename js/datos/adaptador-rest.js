@@ -50,7 +50,18 @@ HHK.adaptadorRest = (function () {
     listarInscripciones: function () { return pedir("GET", "/inscripciones"); },
     cambiarEstado: function (id, estado, motivo) { return pedir("PATCH", "/inscripciones/" + id + "/estado", { estado: estado, motivo: motivo }); },
     verificarResidencia: function (id, estado, nota) { return pedir("PATCH", "/inscripciones/" + id + "/residencia", { estado: estado, nota: nota }); },
+    // Descarga el archivo con el token (solo operador y juradx). Devuelve { nombre, mime, blob }.
+    abrirDocumento: function (inscripcionId, tipo) {
+      return fetch(HHK.config.API_URL + "/inscripciones/" + inscripcionId + "/documentos/" + tipo, { headers: token ? { Authorization: "Bearer " + token } : {} })
+        .then(function (r) {
+          if (!r.ok) throw new Error("No se pudo abrir el documento (" + r.status + ").");
+          var nombre = ((r.headers.get("Content-Disposition") || "").match(/filename="?([^";]+)/) || [])[1] || tipo;
+          return r.blob().then(function (b) { return { nombre: nombre, mime: b.type, blob: b }; });
+        });
+    },
+    guardarRevision: function (id, revision) { return pedir("PUT", "/inscripciones/" + id + "/revision", revision); },
     historico: function () { return pedir("GET", "/estadisticas/historico"); },
+    publicaciones: function () { return pedir("GET", "/publicaciones"); },
 
     reiniciar: function () { return Promise.resolve(true); }
   };

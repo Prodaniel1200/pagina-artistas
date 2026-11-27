@@ -1,18 +1,20 @@
 /* ==========================================================================
    APP · pantallas y navegación.
-   Vistas: inicio · quienes · registro · audiovisual · panel
+   Vistas: inicio · quienes · registro · audiovisual · historico · panel
    Todo lo que lee o guarda pasa por HHK.api (ver js/api.js).
    ========================================================================== */
 (function () {
   var api = HHK.api;
-  var VISTAS = ["inicio", "quienes", "registro", "audiovisual", "panel"];
+  var VISTAS = ["inicio", "quienes", "registro", "audiovisual", "historico", "panel"];
   var PASOS = ["Datos personales", "Residencia", "Perfil artístico", "Trayectoria", "Documentos y envío"];
 
   var st = {
     usuario: null, cat: null, vista: "inicio", aviso: null,
     login: { rol: "artista", modo: "ingresar", error: "" },
     reg: { paso: 0, datos: {}, insc: null, errores: {}, duplicado: null, editar: false },
-    filtro: "Todos", videos: [], lista: [], historico: null, motivoDe: null, errorPanel: "", csv: ""
+    filtro: "Todos", videos: [], publicaciones: [], lista: [], historico: null, motivoDe: null, errorPanel: "", csv: "",
+    // Ventana de revisión: inscripción abierta, documento en pantalla y borrador de la lista de verificación.
+    rev: null
   };
 
   // ---------- utilidades ----------
@@ -72,7 +74,7 @@
     st.vista = VISTAS.indexOf(v) >= 0 ? v : "inicio";
   }
   function cargarVista() {
-    leerHash(); st.motivoDe = null; st.errorPanel = ""; st.csv = "";
+    leerHash(); st.motivoDe = null; st.errorPanel = ""; st.csv = ""; cerrarRevision(true);
     var p = Promise.resolve();
     if (st.vista === "registro" && st.usuario && st.usuario.rol === "artista") {
       p = api.miInscripcion(st.usuario.id).then(function (i) {
@@ -84,13 +86,15 @@
       p = api.videos().then(function (v) { st.videos = v; });
     } else if (st.vista === "quienes") {
       p = api.historico().then(function (h) { st.historico = h; });
+    } else if (st.vista === "historico") {
+      p = Promise.all([api.historico(), api.videos(), api.publicaciones()]).then(function (r) { st.historico = r[0]; st.videos = r[1]; st.publicaciones = r[2]; });
     }
     return p.then(pintar).catch(function (err) { st.aviso = { tipo: "error", texto: err.message }; pintar(); });
   }
 
   // ---------- cabecera ----------
   function cabecera() {
-    var items = [["inicio", "Inicio"], ["quienes", "Quiénes somos"], ["registro", "Registro"], ["audiovisual", "Audiovisual"]];
+    var items = [["inicio", "Inicio"], ["quienes", "Quiénes somos"], ["registro", "Registro"], ["audiovisual", "Audiovisual"], ["historico", "Histórico"]];
     if (st.usuario && st.usuario.rol !== "artista") items.push(["panel", "Panel"]);
     $("#nav").innerHTML = items.map(function (i) {
       return '<a href="#' + i[0] + '"' + (st.vista === i[0] ? ' class="act" aria-current="page"' : "") + ">" + i[1] + "</a>";
@@ -156,10 +160,11 @@
       '<div class="cifra"><div class="n">' + h.ganadores + '</div><div class="l">artistas y agrupaciones ganadoras</div></div>' +
       '<div class="cifra"><div class="n">' + h.porElemento.length + '</div><div class="l">elementos y disciplinas con participación</div></div>' +
       '<div class="cifra"><div class="n">' + h.porEdicion.length + '</div><div class="l">ediciones con registro: ' + e(h.porEdicion.map(function (x) { return x[0]; }).join(", ")) + "</div></div></div>" +
-      HHK.analitica.publico(st.historico) + '<p class="ceja" style="margin-top:38px">Antes de inscribirte</p><div class="guias">' +
+      '<div class="card cta-hist"><div><h3>El histórico completo es de toda la banda</h3><p class="sub">Registros por año, elementos, ganadores y videos de los festivales desde 2009.</p></div><a class="btn" href="#historico">VER EL HISTÓRICO</a></div>' +
+      '<p class="ceja" style="margin-top:38px">Antes de inscribirte</p><div class="guias">' +
       '<div class="card"><span class="tag">Guía</span><h3>¿Cómo funciona una convocatoria pública?</h3><p>Qué es un operador, quién decide y en qué fechas.</p></div>' +
       '<div class="card"><span class="tag">Reglas</span><h3>Categorías y requisitos</h3><p>Emergentes, mediana y larga trayectoria, leyendas: qué pide cada una.</p></div>' +
-      '<div class="card"><span class="tag">Memoria</span><h3>Afiches históricos</h3><p>La circulación del hip hop en Kennedy, edición por edición.</p></div></div>';
+      '<a class="card guia-link" href="#historico"><span class="tag">Memoria</span><h3>Histórico de los festivales</h3><p>Cifras y videos de los festivales de Kennedy, edición por edición.</p></a></div>';
   }
 
   // ---------- vista: registro ----------
@@ -168,6 +173,7 @@
     return '<div class="resumen">' +
       "<div>Nombre artístico<b>" + e(d.nombreArtistico) + "</b></div><div>Convocatoria<b>" + e(st.cat.convocatoria.nombre) + "</b></div>" +
       "<div>Elemento<b>" + e((d.elementos || []).join(", ")) + "</b></div><div>Categoría<b>" + e(d.categoria) + "</b></div>" +
+      "<div>Show en vivo<b>" + (d.showEnVivo ? '<a href="' + e(d.showEnVivo) + '" target="_blank" rel="noopener">' + e(d.showEnVivo) + "</a>" : "Sin enlace") + "</b></div>" +
       "<div>Fecha de envío<b>" + e(i.fecha) + "</b></div><div>Verificación de residencia<b>" + e({ pendiente: "En revisión", verificada: "Verificada", no_verificada: "El Consejo necesita revisar su soporte" }[(i.verificacion && i.verificacion.estado) || "pendiente"]) + "</b></div><div>Documentos cargados<b>" + (docs.length ? e(docs.map(function (x) { return x.nombre; }).join(", ")) : "Ninguno") + "</b></div></div>";
   }
   function vRegistro() {
@@ -201,9 +207,10 @@
         chips("enfoque", "Enfoque diferencial (opcional)", st.cat.enfoques, d.enfoque || "Ninguno", false, "c3") + "</div>";
     } else if (R.paso === 1) {
       var enK = (d.localidad || "Kennedy") === "Kennedy";
-      cuerpo = '<div class="fgrid">' + campo("direccion", "Dirección de residencia", d.direccion, { clase: "c2" }) + campo("barrio", "Barrio", d.barrio) +
+      cuerpo = '<div class="fgrid">' + campo("direccion", "Dirección de residencia", d.direccion, { clase: "c2" }) +
         selector("localidad", "Localidad", st.cat.localidades, d.localidad || "Kennedy") +
         (enK ? selector("upz", "UPZ de Kennedy", st.cat.upzKennedy, d.upz) : campo("upz", "UPZ", d.upz, { opcional: true })) +
+        campoBarrio(d, enK) +
         '<div class="c3"><p class="ceja" style="margin-top:6px">Soporte de residencia</p></div>' +
         selector("certEmisor", "Quién expide el soporte", st.cat.emisoresResidencia, d.certEmisor) +
         campo("certFecha", "Fecha de expedición", d.certFecha, { tipo: "date", attrs: ' max="' + new Date().toISOString().slice(0, 10) + '"' }) + "</div>" +
@@ -212,6 +219,7 @@
       cuerpo = '<div class="fgrid">' + chips("elementos", "Elemento hip hop (puedes marcar varios)", st.cat.elementos, d.elementos, true, "c3") +
         selector("categoria", "Categoría a la que te postulas", st.cat.categorias, d.categoria) +
         campo("integrantes", "Integrantes del equipo", d.integrantes || 1, { tipo: "number", attrs: ' min="1" max="50"' }) +
+        campo("showEnVivo", "Enlace de un show en vivo", d.showEnVivo, { tipo: "url", clase: "c2", attrs: ' placeholder="https://www.youtube.com/watch?v=…"', ayuda: "Video de una presentación tuya en vivo (YouTube, Instagram, Facebook o TikTok). El jurado lo revisa." }) +
         campo("redes", "Enlace a redes o plataforma", d.redes, { opcional: true }) + "</div>";
     } else if (R.paso === 3) {
       var anios = d.anioInicio ? new Date().getFullYear() - Number(d.anioInicio) : null;
@@ -248,6 +256,21 @@
       if (el.tagName === "BUTTON") return;
       st.reg.datos[el.getAttribute("data-campo")] = el.type === "checkbox" ? el.checked : el.value.trim();
     });
+    var d = st.reg.datos;
+    if (d.barrioSel && d.barrioSel !== "__otro") d.barrio = d.barrioSel;
+  }
+  // Barrio: en Kennedy, lista oficial según la UPZ (con opción de escribirlo); en otras localidades, texto libre.
+  function campoBarrio(d, enK) {
+    var lista = enK && d.upz ? (st.cat.barriosKennedy || {})[d.upz] || [] : [];
+    if (!enK || !lista.length) return campo("barrio", "Barrio", d.barrio, enK ? { ayuda: "Elija primero la UPZ para ver la lista de barrios." } : {});
+    var sel = d.barrioSel || (d.barrio ? (lista.indexOf(d.barrio) >= 0 ? d.barrio : "__otro") : "");
+    var err = st.reg.errores.barrio;
+    var html = '<div class="campo"><label for="f-barrioSel">Barrio</label><select class="in' + (err && sel !== "__otro" ? " err" : "") + '" id="f-barrioSel" data-campo="barrioSel">' +
+      '<option value="">Seleccione</option>' + lista.map(function (b) { return "<option" + (b === sel ? " selected" : "") + ">" + e(b) + "</option>"; }).join("") +
+      '<option value="__otro"' + (sel === "__otro" ? " selected" : "") + ">Mi barrio no está en la lista</option></select>" +
+      (err && sel !== "__otro" ? '<span class="error">' + e(err) + "</span>" : "") + "</div>";
+    if (sel === "__otro") html += campo("barrio", "Escriba su barrio", lista.indexOf(d.barrio) >= 0 ? "" : d.barrio);
+    return html;
   }
   function validarPaso(n) {
     var d = st.reg.datos, er = {};
@@ -262,7 +285,9 @@
       if ((d.localidad || "Kennedy") === "Kennedy") req("upz", "Seleccione la UPZ de Kennedy.");
       req("certEmisor", "Seleccione una opción."); req("certFecha", "Escriba la fecha de expedición.");
       if (d.certFecha && d.certFecha > new Date().toISOString().slice(0, 10)) er.certFecha = "La fecha no puede ser futura.";
-    } else if (n === 2) { req("elementos", "Marque al menos un elemento."); req("categoria", "Seleccione una opción.");
+    } else if (n === 2) {
+      req("elementos", "Marque al menos un elemento."); req("categoria", "Seleccione una opción.");
+      if (!/^https?:\/\/[^\s.]+\.\S+/i.test(d.showEnVivo || "")) er.showEnVivo = "Pegue el enlace completo del video (debe empezar por https://).";
     } else if (n === 3) {
       var a = Number(d.anioInicio); if (!(a >= 1970 && a <= new Date().getFullYear())) er.anioInicio = "Escriba un año entre 1970 y " + new Date().getFullYear() + ".";
       if (d.alcance !== "" && d.alcance != null && !(Number(d.alcance) >= 0)) er.alcance = "Escriba un número igual o mayor que 0.";
@@ -306,17 +331,42 @@
   }
 
   // ---------- vista: audiovisual ----------
+  function miniatura(v) {
+    return '<a class="vcard" href="https://www.youtube.com/watch?v=' + e(v.yt) + '" target="_blank" rel="noopener">' +
+      '<div class="mini-v"><img src="https://img.youtube.com/vi/' + e(v.yt) + '/hqdefault.jpg" alt="" loading="lazy"><div class="play" aria-hidden="true"></div></div>' +
+      '<div class="vcuerpo"><span class="tag">' + v.anio + "</span><h3>" + e(v.titulo) + "</h3><p>" + e(v.lugar || "Festival de hip hop de Kennedy") + " · Ver en YouTube</p></div></a>";
+  }
   function vAudiovisual() {
-    var filtros = ["Todos"].concat(st.videos.map(function (v) { return v.elemento; }).filter(function (x, n, a) { return a.indexOf(x) === n; }));
-    var lista = st.videos.filter(function (v) { return st.filtro === "Todos" || v.elemento === st.filtro; });
+    var anios = st.videos.map(function (v) { return String(v.anio); }).filter(function (x, n, a) { return a.indexOf(x) === n; }).sort().reverse();
+    var filtros = ["Todos"].concat(anios);
+    if (filtros.indexOf(st.filtro) < 0) st.filtro = "Todos";
+    var lista = st.videos.filter(function (v) { return st.filtro === "Todos" || String(v.anio) === st.filtro; }).slice().sort(function (a, b) { return b.anio - a.anio; });
     return '<p class="ceja">Sección C</p><span class="graf">AUDIOVISUAL</span>' +
-      '<div class="chips" style="margin-top:26px" role="group" aria-label="Filtrar por elemento">' + filtros.map(function (f) {
+      '<p class="lead" style="margin-top:18px">Videos de los festivales de hip hop de Kennedy desde 2009, compartidos por el colectivo. Se abren en YouTube.</p>' +
+      '<div class="chips" style="margin-top:22px" role="group" aria-label="Filtrar por año">' + filtros.map(function (f) {
         return '<button class="chip' + (st.filtro === f ? " on" : "") + '" aria-pressed="' + (st.filtro === f) + '" data-accion="filtro" data-valor="' + e(f) + '">' + e(f) + "</button>";
       }).join("") + "</div>" +
-      '<div class="vgrid">' + lista.map(function (v) {
-        return '<div class="vcard"><div class="mini-v" style="background:' + v.color + '"><div class="play" aria-hidden="true"></div><span class="dur">' + e(v.dur) + '</span></div><div class="vcuerpo"><span class="tag">' + e(v.elemento) + "</span><h3>" + e(v.titulo) + "</h3><p>" + e(v.detalle) + "</p></div></div>";
-      }).join("") + "</div>" +
-      '<p style="margin-top:22px"><span class="ejemplo">Videos de ejemplo · el colectivo entregará el material audiovisual</span></p>';
+      '<div class="vgrid">' + lista.map(miniatura).join("") + "</div>";
+  }
+
+  // ---------- vista: histórico (pública) ----------
+  function vHistorico() {
+    var porAnio = {};
+    st.videos.forEach(function (v) { (porAnio[v.anio] = porAnio[v.anio] || { videos: [], pubs: [] }).videos.push(v); });
+    st.publicaciones.forEach(function (p) { (porAnio[p.anio] = porAnio[p.anio] || { videos: [], pubs: [] }).pubs.push(p); });
+    var anios = Object.keys(porAnio).sort().reverse();
+    var linea = '<ol class="linea">' + anios.map(function (a) {
+      var x = porAnio[a];
+      return '<li><span class="l-anio">' + a + '</span><div class="l-cuerpo">' +
+        x.videos.map(function (v) { return '<a class="l-item" href="https://www.youtube.com/watch?v=' + e(v.yt) + '" target="_blank" rel="noopener"><span class="tag">Video</span>' + e(v.titulo) + (v.lugar ? " · " + e(v.lugar) : "") + "</a>"; }).join("") +
+        x.pubs.map(function (p) { return '<a class="l-item" href="' + e(p.url) + '" target="_blank" rel="noopener"><span class="tag tag-fb">Facebook</span>' + e(p.titulo) + "</a>"; }).join("") +
+        "</div></li>";
+    }).join("") + "</ol>";
+    return '<p class="ceja">Memoria de los festivales</p><span class="graf">HISTÓRICO</span>' +
+      '<p class="lead" style="margin-top:18px">Conocimiento de toda la banda: lo que ha pasado en los festivales de hip hop de Kennedy, en cifras y en video. Es información pública; no incluye nombres.</p>' +
+      '<h2 class="sec" style="margin-top:34px">Los festivales en cifras</h2>' + HHK.analitica.historicoPublico(st.historico) +
+      '<h2 class="sec" style="margin-top:40px">Línea de tiempo</h2><p class="sub" style="margin-top:6px">Videos y publicaciones de cada año. Se abren en YouTube o Facebook.</p>' + linea +
+      '<p class="an-nota">Fuente de las cifras: base de los festivales entregada por el colectivo (ediciones 2017, 2022, 2023 y 2026), depurada por el equipo de analítica. Videos y publicaciones: lista entregada por el colectivo.</p>';
   }
 
   // ---------- vista: panel ----------
@@ -335,33 +385,34 @@
             (st.errorPanel ? '<span class="error" role="alert">' + e(st.errorPanel) + "</span>" : "") +
             '<div class="acc"><button class="btn mini" data-accion="confirmar-inh" data-id="' + i.id + '">Guardar motivo</button><button class="btn sec mini" data-accion="cancelar-inh">Cancelar</button></div></div>';
         } else {
-          acc = '<div class="acc">' + (i.estado !== "habilitado" ? '<button class="btn sec mini" data-accion="estado" data-id="' + i.id + '" data-valor="habilitado">Habilitar</button>' : "") +
-            (i.estado !== "inhabilitado" ? '<button class="btn sec mini" data-accion="abrir-inh" data-id="' + i.id + '">Inhabilitar</button>' : "") +
-            (i.estado === "habilitado" ? '<button class="btn mini" data-accion="estado" data-id="' + i.id + '" data-valor="ganador">Marcar ganador</button>' : "") + "</div>" +
+          acc = '<div class="acc"><button class="btn mini" data-accion="revisar" data-id="' + i.id + '">Revisar requisitos</button>' +
+            (i.estado === "habilitado" ? '<button class="btn sec mini" data-accion="estado" data-id="' + i.id + '" data-valor="ganador">Marcar ganador</button>' : "") + "</div>" +
             '<div class="res-acc">' + ["verificada", "no_verificada", "pendiente"].filter(function (r) { return r !== ver; }).map(function (r) {
               return '<button class="btn sec mini" data-accion="residencia" data-id="' + i.id + '" data-valor="' + r + '">' + { verificada: "Residencia verificada", no_verificada: "No verificada", pendiente: "Volver a pendiente" }[r] + "</button>";
             }).join("") + "</div>";
         }
       }
-      var nDocs = Object.keys(i.documentos || {}).length;
+      var nDocs = Object.keys(i.documentos || {}).length, ev = HHK.requisitos.evaluar(i);
+      var celdaReq = '<td><span class="req-pill req-' + ev.resultado + '">' + ev.nombre + '</span><br><span class="sub">' + nDocs + " de " + st.cat.documentos.length + " documentos" + (i.datos.showEnVivo ? " · show" : " · sin show") + "</span></td>";
       return "<tr><td><b>" + e(d.nombreArtistico) + "</b>" + (esOp ? '<br><span class="sub">' + e(d.nombres + " " + d.apellidos) + "</span>" : "") + "</td>" +
         (esOp ? "<td>" + e(d.documento) + "</td>" : "") +
         "<td>" + e((d.elementos || []).join(", ")) + "</td><td>" + e(d.categoria) + "</td>" +
         '<td><span class="estado ' + i.estado + '">' + e(i.estado) + "</span>" + (i.motivo ? '<br><span class="sub">' + e(i.motivo) + "</span>" : "") + "</td>" +
-        (esOp ? '<td><span class="estado res-' + ver + '">' + { pendiente: "Pendiente", verificada: "Verificada", no_verificada: "No verificada" }[ver] + '</span><br><span class="sub">' + e(d.localidad || "Sin dato") + (d.upz ? " · " + e(d.upz) : "") + "</span></td><td>" + nDocs + " de " + st.cat.documentos.length + "</td><td>" + acc + "</td>" : "") + "</tr>";
+        (esOp ? '<td><span class="estado res-' + ver + '">' + { pendiente: "Pendiente", verificada: "Verificada", no_verificada: "No verificada" }[ver] + '</span><br><span class="sub">' + e(d.localidad || "Sin dato") + (d.upz ? " · " + e(d.upz) : "") + "</span></td>" + celdaReq + "<td>" + acc + "</td>" : celdaReq + '<td><button class="btn mini" data-accion="revisar" data-id="' + i.id + '">Ver propuesta</button></td>') + "</tr>";
     }).join("");
 
     var html = esOp ? '<div class="an-cab"><span class="graf">TABLERO</span><span class="mano an-mano">del operador</span></div><p class="ceja">' + e(st.cat.convocatoria.nombre) + "</p>"
       : '<p class="ceja">Panel de juradx</p><h2 class="sec">' + e(st.cat.convocatoria.nombre) + "</h2>";
     if (esOp) html += HHK.analitica.panel(st.lista, st.historico, st.cat);
+    if (!esOp) html += '<p class="sub" style="margin-top:8px">Abra cada propuesta para ver sus documentos, el show en vivo y la lista de verificación del operador.</p>';
     if (!esOp || HHK.analitica.pestana() === "revision") {
       html += '<div class="card" style="margin-top:22px"><div class="fila"><h3>' + (esOp ? "Inscripciones (" + L.length + " de " + st.lista.length + ")" : "Propuestas habilitadas") + "</h3>" +
         (esOp ? '<button class="btn sec mini" data-accion="csv">Copiar tabla en CSV</button>' : "") + "</div>" +
         (st.csv ? '<label for="csv" style="margin-top:12px">Datos en CSV (seleccione y copie)</label><textarea class="in" id="csv" readonly style="min-height:110px;font-size:12px">' + e(st.csv) + "</textarea>" : "") +
-        (L.length ? '<div class="tabla-x"><table class="t"><thead><tr><th>Artista</th>' + (esOp ? "<th>Documento</th>" : "") + "<th>Elemento</th><th>Categoría</th><th>Estado</th>" + (esOp ? "<th>Residencia</th><th>Documentos</th><th>Acciones</th>" : "") + "</tr></thead><tbody>" + filas + "</tbody></table></div>" + (esOp && L.length > 15 ? '<p style="margin-top:12px"><button class="btn sec mini" data-accion="vertodas">' + (st.verTodas ? "Mostrar solo las primeras 15" : "Mostrar las " + L.length) + "</button></p>" : "")
+        (L.length ? '<div class="tabla-x"><table class="t"><thead><tr><th>Artista</th>' + (esOp ? "<th>Documento</th>" : "") + "<th>Elemento</th><th>Categoría</th><th>Estado</th>" + (esOp ? "<th>Residencia</th><th>Requisitos</th><th>Acciones</th>" : "<th>Requisitos</th><th>Documentos y show</th>") + "</tr></thead><tbody>" + filas + "</tbody></table></div>" + (esOp && L.length > 15 ? '<p style="margin-top:12px"><button class="btn sec mini" data-accion="vertodas">' + (st.verTodas ? "Mostrar solo las primeras 15" : "Mostrar las " + L.length) + "</button></p>" : "")
           : '<p class="vacio">Todavía no hay inscripciones para mostrar.</p>') + "</div>";
     }
-    return html;
+    return html + vRevision();
   }
   function hacerCsv() {
     var filas = [["nombre_artistico", "documento", "edad", "genero", "elementos", "categoria", "localidad", "estado", "motivo", "fecha"]];
@@ -369,10 +420,110 @@
     return filas.map(function (f) { return f.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
   }
 
+  // ---------- ventana de revisión: documentos + lista de verificación ----------
+  function inscRev() { return st.rev && st.lista.filter(function (x) { return x.id === st.rev.id; })[0]; }
+  function abrirRevision(id) {
+    var i = st.lista.filter(function (x) { return x.id === id; })[0]; if (!i) return;
+    var base = i.revision || {};
+    st.rev = { id: id, doc: null, error: "", aviso: "", motivo: "", borrador: { items: JSON.parse(JSON.stringify(base.items || {})), abiertos: (base.abiertos || []).slice() } };
+    document.body.classList.add("con-modal");
+    // Requisito automático: inscripción activa en otra localidad.
+    api.verificarDocumento(i.datos.documento, i.usuarioId).then(function (r) {
+      if (!st.rev || st.rev.id !== id) return;
+      st.rev.borrador.items.duplicidad = { valor: r.duplicado ? "no_cumple" : "cumple", nota: r.duplicado ? "Activa en " + r.localidad : "" };
+      pintar(true);
+    });
+    pintar(true);
+    var c = document.querySelector(".modal [data-accion=cerrar-rev]"); if (c) c.focus();
+  }
+  function cerrarRevision(silencioso) {
+    if (st.rev && st.rev.doc && st.rev.doc.url && st.rev.doc.url.indexOf("blob:") === 0) URL.revokeObjectURL(st.rev.doc.url);
+    st.rev = null; document.body.classList.remove("con-modal");
+    if (!silencioso) pintar(true);
+  }
+  // Imagen de ejemplo para las inscripciones de prueba que no tienen un archivo real.
+  function docEjemplo(i, tipo) {
+    var c = document.createElement("canvas"); c.width = 850; c.height = 1100;
+    var x = c.getContext("2d"), nombre = (st.cat.documentos.filter(function (d) { return d.tipo === tipo; })[0] || {}).nombre || tipo;
+    x.fillStyle = "#F7F5EF"; x.fillRect(0, 0, 850, 1100);
+    x.strokeStyle = "#8E1B2C"; x.lineWidth = 6; x.strokeRect(30, 30, 790, 1040);
+    x.fillStyle = "#8E1B2C"; x.font = "bold 46px Arial"; x.fillText("DOCUMENTO DE EJEMPLO", 70, 140);
+    x.fillStyle = "#1D1E22"; x.font = "bold 34px Arial"; x.fillText(nombre, 70, 220);
+    x.font = "28px Arial";
+    ["Artista: " + i.datos.nombreArtistico, "Nombre: " + i.datos.nombres + " " + i.datos.apellidos, "Documento: " + i.datos.documento, "Fecha de carga: " + ((i.documentos[tipo] || {}).fecha || "")].forEach(function (t, n) { x.fillText(t, 70, 300 + n * 50); });
+    x.fillStyle = "#6B6F76"; x.font = "24px Arial";
+    ["Esta inscripción es de prueba: no tiene un archivo real.", "Cuando un artista carga su documento, aquí se ve el PDF o la imagen."].forEach(function (t, n) { x.fillText(t, 70, 980 + n * 36); });
+    return c.toDataURL("image/png");
+  }
+  function verDocumento(tipo) {
+    var R = st.rev, i = inscRev(); if (!R || !i) return;
+    if (R.borrador.abiertos.indexOf(tipo) < 0) R.borrador.abiertos.push(tipo);
+    if (tipo === "show") { setTimeout(function () { pintar(true); }, 0); return; }
+    api.abrirDocumento(i.id, tipo).then(function (r) {
+      if (R.doc && R.doc.url && R.doc.url.indexOf("blob:") === 0) URL.revokeObjectURL(R.doc.url);
+      R.doc = r.blob ? { tipo: tipo, nombre: r.nombre, mime: r.mime, url: URL.createObjectURL(r.blob) }
+        : { tipo: tipo, nombre: r.nombre, mime: "image/png", url: docEjemplo(i, tipo), ejemplo: true };
+      pintar(true);
+    }).catch(function (err) { R.error = err.message; pintar(true); });
+  }
+  function vRevision() {
+    var R = st.rev, i = inscRev(); if (!R || !i) return "";
+    var esOp = st.usuario.rol === "operador", d = i.datos, B = R.borrador, ev = HHK.requisitos.evaluar(i, B);
+    var docs = st.cat.documentos.map(function (x) {
+      var c = i.documentos && i.documentos[x.tipo], visto = B.abiertos.indexOf(x.tipo) >= 0;
+      return '<li class="' + (R.doc && R.doc.tipo === x.tipo ? "on" : "") + '"><div><b>' + e(x.nombre) + "</b>" + (x.obligatorio ? "" : ' <span class="sub">(opcional)</span>') +
+        '<span class="sub">' + (c ? e(c.nombre) + (visto ? " · revisado" : "") : "No se cargó") + "</span></div>" +
+        (c ? '<button class="btn sec mini" data-accion="ver-doc" data-valor="' + x.tipo + '">' + (R.doc && R.doc.tipo === x.tipo ? "En pantalla" : "Ver") + "</button>" : "") + "</li>";
+    }).join("") +
+      '<li><div><b>Show en vivo</b><span class="sub">' + (d.showEnVivo ? e(d.showEnVivo) + (B.abiertos.indexOf("show") >= 0 ? " · revisado" : "") : "No dejó enlace") + "</span></div>" +
+      (d.showEnVivo ? '<a class="btn sec mini" href="' + e(d.showEnVivo) + '" target="_blank" rel="noopener" data-accion="ver-doc" data-valor="show">Abrir</a>' : "") + "</li>";
+    var visor = R.doc
+      ? '<div class="visor"><div class="fila"><b>' + e(R.doc.nombre) + "</b>" + (R.doc.ejemplo ? "" : '<a class="btn sec mini" href="' + R.doc.url + '" target="_blank" rel="noopener">Abrir en pestaña nueva</a>') + "</div>" +
+        (/pdf/.test(R.doc.mime) ? '<iframe src="' + R.doc.url + '" title="' + e(R.doc.nombre) + '"></iframe>' : '<img src="' + R.doc.url + '" alt="' + e(R.doc.nombre) + '">') + "</div>"
+      : '<div class="visor vacio-visor"><p>Elija un documento de la lista para verlo aquí.</p></div>';
+    var filas = HHK.requisitos.lista.map(function (q) {
+      var v = HHK.requisitos.valor(q, i, B), disp = HHK.requisitos.disponible(q, i), abierto = HHK.requisitos.abierto(q, i, B);
+      var nombreDoc = q.doc === "show" ? "Show en vivo" : ((st.cat.documentos.filter(function (x) { return x.tipo === q.doc; })[0] || {}).nombre || "");
+      var pre = q.auto ? '<span class="pre auto">Lo revisa el sistema</span>'
+        : !disp ? '<span class="pre falta">' + (q.opcional ? "No se cargó: no aplica" : "No se cargó: «" + e(nombreDoc) + "»") + "</span>"
+        : abierto ? '<span class="pre ok">✓ Ya abrió «' + e(nombreDoc) + "»</span>" : '<span class="pre">Prerrequisito: abrir «' + e(nombreDoc) + "» antes de marcar</span>";
+      var opciones = [["cumple", "Cumple"], ["no_cumple", "No cumple"]].concat(q.opcional ? [["no_aplica", "No aplica"]] : []);
+      var botones = q.auto ? '<span class="req-pill req-' + (v === "cumple" ? "cumple" : v === "no_cumple" ? "no_cumple" : "sin_revisar") + '">' + (HHK.requisitos.nombre[v] || "Calculando") + "</span>"
+        : '<div class="cnc" role="group" aria-label="' + e(q.texto) + '">' + opciones.map(function (o) {
+          var habil = esOp && (o[0] === "no_aplica" ? q.opcional : o[0] === "cumple" ? disp && abierto : (abierto || !disp));
+          return '<button type="button" class="' + o[0] + (v === o[0] ? " on" : "") + '" aria-pressed="' + (v === o[0]) + '"' + (habil ? "" : " disabled") + ' data-accion="req" data-clave="' + q.clave + '" data-valor="' + o[0] + '">' + o[1] + "</button>";
+        }).join("") + "</div>";
+      var nota = B.items[q.clave] && B.items[q.clave].nota;
+      return '<li class="req' + (v ? " r-" + v : "") + '"><div><p>' + e(q.texto) + "</p>" + pre + (nota ? '<span class="sub">' + e(nota) + "</span>" : "") + "</div>" + botones + "</li>";
+    }).join("");
+    var motivoSug = R.motivo || HHK.requisitos.motivo(i, B);
+    var acciones = !esOp ? '<p class="sub">Solo el operador marca los requisitos y cambia el estado.</p>'
+      : '<div class="rev-acc"><button class="btn sec" data-accion="guardar-rev">GUARDAR REVISIÓN</button>' +
+        '<button class="btn" data-accion="habilitar-rev"' + (ev.resultado === "cumple" ? "" : ' disabled title="Todos los requisitos deben cumplirse"') + ">HABILITAR</button></div>" +
+        (ev.resultado === "no_cumple" ? '<div class="motivo"><label for="rev-motivo">Motivo de la inhabilitación (lo verá el artista)</label><textarea class="in" id="rev-motivo">' + e(motivoSug) + '</textarea><button class="btn" data-accion="inhabilitar-rev">INHABILITAR CON ESTE MOTIVO</button></div>' : "");
+    return '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="rev-titulo"><div class="modal-in">' +
+      '<div class="modal-cab"><div><p class="ceja">' + (esOp ? "Revisión de requisitos" : "Propuesta habilitada") + '</p><h2 class="sec" id="rev-titulo">' + e(d.nombreArtistico) + "</h2>" +
+      '<p class="sub">' + (esOp ? e(d.nombres + " " + d.apellidos) + " · " + e(d.tipoId || "Documento") + " " + e(d.documento) + " · " : "") + e((d.elementos || []).join(", ")) + " · " + e(d.categoria) + ' · <span class="estado ' + i.estado + '">' + e(i.estado) + "</span></p></div>" +
+      '<button class="btn sec mini" data-accion="cerrar-rev" aria-label="Cerrar">Cerrar ✕</button></div>' +
+      (R.error ? '<div class="alerta" role="alert"><b>!</b><div>' + e(R.error) + "</div></div>" : "") + (R.aviso ? '<div class="ok-msg" role="status">' + e(R.aviso) + "</div>" : "") +
+      '<div class="rev-grid"><section><h3>Documentos</h3><ul class="doclist">' + docs + "</ul>" + visor + "</section>" +
+      '<section><div class="fila"><h3>Lista de verificación</h3><span class="req-pill grande req-' + ev.resultado + '">' + ev.nombre.toUpperCase() + "</span></div>" +
+      '<p class="sub" style="margin:4px 0 10px">' + ev.revisados + " de " + ev.total + " requisitos revisados" + (i.revision && i.revision.fecha ? " · última revisión " + e(i.revision.fecha) + " por " + e(i.revision.por) : "") + "</p>" +
+      '<ul class="reqs">' + filas + "</ul>" + acciones + "</section></div></div></div>";
+  }
+  function guardarRev() {
+    var R = st.rev, i = inscRev();
+    return api.guardarRevision(i.id, R.borrador).then(function () {
+      var res = R.borrador.items.residencia && R.borrador.items.residencia.valor;
+      // La lista de verificación alimenta la verificación de residencia del tablero.
+      if (res === "cumple" || res === "no_cumple") return api.verificarResidencia(i.id, res === "cumple" ? "verificada" : "no_verificada", "Lista de verificación");
+    }).then(function () { return api.listarInscripciones(); }).then(function (l) { st.lista = l; });
+  }
+
   // ---------- pintar ----------
   function pintar(mantenerAviso) {
     cabecera();
-    var v = { inicio: vInicio, quienes: vQuienes, registro: vRegistro, audiovisual: vAudiovisual, panel: vPanel }[st.vista]();
+    var v = { inicio: vInicio, quienes: vQuienes, registro: vRegistro, audiovisual: vAudiovisual, historico: vHistorico, panel: vPanel }[st.vista]();
     $("#vista").innerHTML = avisoHtml() + v;
     if (mantenerAviso !== true) st.aviso = null;
     var primerError = document.querySelector("#vista .in.err");
@@ -401,6 +552,29 @@
     else if (a === "abrir-inh") { st.motivoDe = id; st.errorPanel = ""; pintar(); var t = $("#motivo-" + id); if (t) t.focus(); }
     else if (a === "cancelar-inh") { st.motivoDe = null; pintar(); }
     else if (a === "confirmar-inh") { cambiar(id, "inhabilitado", $("#motivo-" + id).value); }
+    else if (a === "revisar") { abrirRevision(id); }
+    else if (a === "cerrar-rev") { var idC = st.rev && st.rev.id; cerrarRevision(); var bt = document.querySelector('[data-accion=revisar][data-id="' + idC + '"]'); if (bt) bt.focus(); }
+    else if (a === "ver-doc") { verDocumento(val); }
+    else if (a === "req" && st.rev) {
+      var k2 = b.getAttribute("data-clave"), it = st.rev.borrador.items;
+      if (it[k2] && it[k2].valor === val) delete it[k2]; else it[k2] = { valor: val, nota: "" };
+      st.rev.aviso = ""; st.rev.motivo = ""; pintar(true);
+    }
+    else if (a === "guardar-rev" && st.rev) {
+      guardarRev().then(function () { st.rev.aviso = "Revisión guardada."; st.rev.error = ""; pintar(true); }).catch(function (err) { st.rev.error = err.message; pintar(true); });
+    }
+    else if (a === "habilitar-rev" && st.rev) {
+      var idH = st.rev.id;
+      guardarRev().then(function () { return api.cambiarEstado(idH, "habilitado", ""); }).then(function () { return api.listarInscripciones(); })
+        .then(function (l) { st.lista = l; st.rev.aviso = "Inscripción habilitada: cumple todos los requisitos."; pintar(true); })
+        .catch(function (err) { st.rev.error = err.message; pintar(true); });
+    }
+    else if (a === "inhabilitar-rev" && st.rev) {
+      var idI = st.rev.id, mot = $("#rev-motivo") ? $("#rev-motivo").value : ""; st.rev.motivo = mot;
+      guardarRev().then(function () { return api.cambiarEstado(idI, "inhabilitado", mot); }).then(function () { return api.listarInscripciones(); })
+        .then(function (l) { st.lista = l; st.rev.aviso = "Inscripción inhabilitada. El artista verá el motivo."; pintar(true); })
+        .catch(function (err) { st.rev.error = err.message; pintar(true); });
+    }
     else if (a === "vertodas") { st.verTodas = !st.verTodas; var y = window.scrollY; pintar(); window.scrollTo(0, y); }
     else if (a === "estado") { cambiar(id, val, ""); }
     else if (a === "residencia") {
@@ -441,9 +615,12 @@
   });
   document.addEventListener("change", function (ev) {
     if (ev.target.matches("[data-doc]")) cargarDoc(ev.target);
-    else if (ev.target.id === "f-localidad") { recoger(); st.reg.datos.upz = ""; pintar(); } // la UPZ cambia de lista cerrada a texto
+    else if (ev.target.id === "f-localidad") { recoger(); st.reg.datos.upz = ""; st.reg.datos.barrio = ""; st.reg.datos.barrioSel = ""; pintar(); } // la UPZ cambia de lista cerrada a texto
+    else if (ev.target.id === "f-upz" && ev.target.tagName === "SELECT") { recoger(); st.reg.datos.barrio = ""; st.reg.datos.barrioSel = ""; pintar(); var bs = $("#f-barrioSel"); if (bs) bs.focus(); }
+    else if (ev.target.id === "f-barrioSel") { recoger(); if (ev.target.value === "__otro") st.reg.datos.barrio = ""; delete st.reg.errores.barrio; pintar(); var bo = $("#f-barrio"); if (bo) bo.focus(); }
     else if (ev.target.id === "f-consentimiento" && st.reg.errores.consentimiento) { recoger(); delete st.reg.errores.consentimiento; pintar(); }
   });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && st.rev) cerrarRevision(); });
   window.addEventListener("hashchange", cargarVista);
 
   // ---------- arranque ----------

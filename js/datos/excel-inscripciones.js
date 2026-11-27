@@ -39,6 +39,9 @@ HHK.excelInscripciones = (function () {
     ["Integrantes", function (i, d) { return d.integrantes; }],
     ["Año de inicio", function (i, d) { return d.anioInicio; }],
     ["Alcance digital (seguidores)", function (i, d) { return d.alcance; }],
+    ["Enlace del show en vivo", function (i, d) { return d.showEnVivo; }],
+    ["Lista de verificación", function (i) { return HHK.requisitos ? HHK.requisitos.evaluar(i).nombre : ""; }],
+    ["Revisada por", function (i) { return i.revision ? i.revision.por + " (" + i.revision.fecha + ")" : ""; }],
     ["Documentos cargados", function (i) { return Object.keys(i.documentos || {}).join(", "); }]
   ];
 
@@ -138,7 +141,8 @@ HHK.excelInscripciones = (function () {
   // Revisa quién ingresó y qué inscripciones hay; solo repinta si algo cambió.
   function actualizar() {
     HHK.api.sesion().then(function (u) {
-      if (!u || u.rol !== "operador") { filas = []; firma = ""; if (raiz) raiz.innerHTML = ""; return; }
+      // Solo el operador, y solo dentro de su panel.
+      if (!u || u.rol !== "operador" || location.hash !== "#panel") { filas = []; firma = ""; if (raiz) raiz.innerHTML = ""; return; }
       return HHK.api.listarInscripciones().then(function (lista) {
         var f = JSON.stringify(lista);
         if (f === firma && raiz.innerHTML) return;

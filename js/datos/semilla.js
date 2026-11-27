@@ -21,6 +21,8 @@ HHK.semilla = {
                   "La Candelaria", "Rafael Uribe Uribe", "Ciudad Bolívar", "Sumapaz"],
     // UPZ de la localidad de Kennedy (lista cerrada: evita «patio bonito» / «Patio Bonito» como dos valores
     // y permite detectar a quien dice vivir en Kennedy con una UPZ de otra localidad).
+    // Barrios por UPZ de Kennedy (js/datos/barrios-kennedy.js, listado oficial de barrios por UPZ).
+    barriosKennedy: HHK.barriosKennedy || {},
     upzKennedy: ["Américas", "Bavaria", "Calandaima", "Carvajal", "Castilla", "Corabastos", "Gran Britalia",
                  "Kennedy Central", "Las Margaritas", "Patio Bonito", "Timiza", "Tintal Norte"],
     // Quién expide el soporte de residencia (Hoja1 del Consejo: certificado o declaración juramentada).
@@ -67,16 +69,16 @@ HHK.semilla = {
   // Inscripciones ficticias para que el panel no abra vacío.
   inscripciones: [
     { id: "i-1", usuarioId: "x1", estado: "habilitado", motivo: "", fecha: "2026-11-02", localidad: "Kennedy",
-      datos: { nombres: "Persona", apellidos: "Ejemplo Uno", nombreArtistico: "MC Ejemplo", documento: "1000000101", edad: 24,
+      datos: { nombres: "Persona", apellidos: "Ejemplo Uno", nombreArtistico: "MC Ejemplo", documento: "1000000101", showEnVivo: "https://video.ejemplo/show-1", consentimiento: true, edad: 24,
                genero: "Femenino", elementos: ["Rap"], categoria: "Emergentes", localidad: "Kennedy" }, documentos: {} },
     { id: "i-2", usuarioId: "x2", estado: "inscrito", motivo: "", fecha: "2026-11-05", localidad: "Kennedy",
-      datos: { nombres: "Persona", apellidos: "Ejemplo Dos", nombreArtistico: "B-Girl Ejemplo", documento: "1000000102", edad: 19,
+      datos: { nombres: "Persona", apellidos: "Ejemplo Dos", nombreArtistico: "B-Girl Ejemplo", documento: "1000000102", showEnVivo: "https://video.ejemplo/show-2", consentimiento: true, edad: 19,
                genero: "Femenino", elementos: ["Break dance"], categoria: "Emergentes", localidad: "Kennedy" }, documentos: {} },
     { id: "i-3", usuarioId: "x3", estado: "inhabilitado", motivo: "No adjuntó el certificado de residencia.", fecha: "2026-11-06", localidad: "Kennedy",
-      datos: { nombres: "Persona", apellidos: "Ejemplo Tres", nombreArtistico: "DJ Ejemplo", documento: "1000000103", edad: 33,
+      datos: { nombres: "Persona", apellidos: "Ejemplo Tres", nombreArtistico: "DJ Ejemplo", documento: "1000000103", showEnVivo: "https://video.ejemplo/show-3", consentimiento: true, edad: 33,
                genero: "Masculino", elementos: ["DJ"], categoria: "Mediana trayectoria", localidad: "Kennedy" }, documentos: {} },
     { id: "i-4", usuarioId: "x4", estado: "inscrito", motivo: "", fecha: "2026-11-08", localidad: "Kennedy",
-      datos: { nombres: "Persona", apellidos: "Ejemplo Cuatro", nombreArtistico: "Crew Ejemplo", documento: "1000000104", edad: 41,
+      datos: { nombres: "Persona", apellidos: "Ejemplo Cuatro", nombreArtistico: "Crew Ejemplo", documento: "1000000104", showEnVivo: "https://video.ejemplo/show-4", consentimiento: true, edad: 41,
                genero: "Masculino", elementos: ["Graffiti", "Rap"], categoria: "Larga trayectoria", localidad: "Kennedy" }, documentos: {} }
   ],
 
@@ -84,12 +86,28 @@ HHK.semilla = {
   // Pruebe el registro con el documento 1000000001.
   otrasLocalidades: [{ documento: "1000000001", localidad: "Bosa" }],
 
+  // Videos de los festivales de hip hop de Kennedy en YouTube (lista entregada por el colectivo: videosfestivales.docx).
   videos: [
-    { elemento: "Rap", titulo: "Categoría emergentes", detalle: "Video de ejemplo · presentación en tarima", dur: "3:42", color: "linear-gradient(135deg,#8E1B2C,#2B0A10)" },
-    { elemento: "Break dance", titulo: "Show de escuelas", detalle: "Video de ejemplo · ronda final", dur: "5:10", color: "linear-gradient(135deg,#3A8C9A,#14353B)" },
-    { elemento: "Graffiti", titulo: "Mural en vivo", detalle: "Video de ejemplo · proceso de la obra", dur: "2:28", color: "linear-gradient(135deg,#B89A06,#3A3102)" },
-    { elemento: "DJ", titulo: "Set en vivo", detalle: "Video de ejemplo · DJ rap", dur: "8:03", color: "linear-gradient(135deg,#4A4D54,#18191C)" },
-    { elemento: "Freestyle", titulo: "Batalla", detalle: "Video de ejemplo · cuartos de final", dur: "4:15", color: "linear-gradient(135deg,#5E1220,#1D1E22)" },
-    { elemento: "Rap", titulo: "Leyendas locales", detalle: "Video de ejemplo · presentación", dur: "6:47", color: "linear-gradient(135deg,#2E6E79,#1D1E22)" }
+    { anio: 2009, yt: "sGz8gpKWXt8", titulo: "Sonido del Bajo Territorio", lugar: "Festival de Kennedy" },
+    { anio: 2015, yt: "MuEBsKKQz78", titulo: "Festival 2015", lugar: "Parque El Tintal" },
+    { anio: 2017, yt: "RDSSsi-t5V4", titulo: "Festival 2017", lugar: "" },
+    { anio: 2017, yt: "hk_w1k78r6U", titulo: "Festival 2017", lugar: "Parque El Tintal" },
+    { anio: 2018, yt: "A7ZGfIzxBQc", titulo: "Festival 2018", lugar: "Parque El Tintal" },
+    { anio: 2018, yt: "xKbiv0_1Jgc", titulo: "Festival 2018", lugar: "Parque El Tintal" },
+    { anio: 2021, yt: "C8zHpRqerQs", titulo: "Festival 2021", lugar: "Alcaldía Local de Kennedy" },
+    { anio: 2022, yt: "pAX-WoCxr7Q", titulo: "Festival 2022", lugar: "Alcaldía Local de Kennedy" },
+    { anio: 2023, yt: "vVZw-_gC6rM", titulo: "Festival 2023", lugar: "Parque El Tintal" },
+    { anio: 2023, yt: "PNSTvZ_K4mI", titulo: "Rueda de prensa del festival 2023", lugar: "" },
+    { anio: 2025, yt: "9xiEMLrz4K8", titulo: "Festival primer semestre 2025 · día 1", lugar: "Parque Los Cristales" },
+    { anio: 2025, yt: "is3ds28kSyE", titulo: "Festival primer semestre 2025 · día 2", lugar: "Parque Los Cristales" }
+  ],
+
+  // Publicaciones en Facebook sobre los festivales (misma lista del colectivo).
+  publicaciones: [
+    { anio: 2026, titulo: "Noticias de no pago", url: "https://www.facebook.com/share/p/1FQFQfnVDS/" },
+    { anio: 2026, titulo: "Componente académico 2026", url: "https://www.facebook.com/share/p/1CJ6gA85Af/" },
+    { anio: 2025, titulo: "Festival 2025", url: "https://www.facebook.com/share/p/1EnaLEHhPa/" },
+    { anio: 2023, titulo: "Festival 2023", url: "https://www.facebook.com/share/p/18C1D12aSe/" },
+    { anio: 2021, titulo: "Denuncias del festival 2021 (parque de la alcaldía local)", url: "https://www.facebook.com/share/p/1PcVSbtj8t/" }
   ]
 };

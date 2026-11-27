@@ -2,7 +2,7 @@
    ANALÍTICA DEL OPERADOR · tablero gráfico del panel del operador (y gráficos agregados de «Quiénes somos»)
    --------------------------------------------------------------------------
    Para qué sirve (objetivos del proyecto de analítica):
-     OE2  Caracterizar a los participantes (pestañas Perfil, Territorio e Histórico).
+     OE2  Caracterizar a los participantes (pestañas Perfil y Territorio; el histórico es público, ver historicoPublico).
      OE3  Verificar la residencia en Kennedy (pestaña Revisión: indicios, casos y listado anonimizado).
      OE1  Calidad de los datos (pestaña Calidad de datos).
      OE4  Tablero para el Consejo Local de Cultura (todo el panel; las cifras públicas salen de publico()).
@@ -474,55 +474,18 @@ HHK.analitica = (function () {
       '<p class="an-nota">Para dibujar estos datos sobre un mapa de Kennedy hace falta el archivo geográfico de las UPZ. Ver docs/CAMBIOS.md.</p>';
   }
 
-  function tHistorico(lista, ctx) {
-    var h = ctx.hist, n = lista.length;
-    if (!h) return '<p class="vacio">No se pudo cargar el histórico.</p>';
+  // ---------- histórico público (pestaña «Histórico», visible para todos) ----------
+  // Solo cifras agregadas del histórico; no mezcla las inscripciones de esta convocatoria.
+  function historicoPublico(h) {
+    if (!h || !h.porEdicion) return '<p class="vacio">No se pudo cargar el histórico.</p>';
     var tiles = '<div class="an-tiles an-tiles4">' +
-      tile("Registros históricos", h.total, "2017, 2022, 2023 y 2026") +
-      tile("Participantes únicos", h.unicos != null ? h.unicos : "–", h.repetidas != null ? h.repetidas + " participaciones repetidas" : "") +
+      tile("Registros", h.total, "en las ediciones 2017, 2022, 2023 y 2026") +
+      tile("Participantes distintos", h.unicos != null ? h.unicos : "–", h.repetidas != null ? h.repetidas + " participaciones repetidas" : "") +
       tile("Ganadores", h.ganadores, pct(div(h.ganadores, h.total), 1) + " de los registros") +
       tile("Inhabilitados", h.inhabilitados, pct(div(h.inhabilitados, h.total), 1) + " de los registros") + "</div>";
-    // 1. Registros por edición y estado (el histórico + esta convocatoria).
-    var filasEd = (h.porEdicionEstado || []).map(function (e) {
-      return { label: e[0], total: e[1] + e[2] + e[3], segs: [{ nombre: NOMBRE_EST.inscrito, color: C.est.inscrito, n: 0 }, { nombre: NOMBRE_EST.inhabilitado, color: C.est.inhabilitado, n: e[3] }, { nombre: NOMBRE_EST.habilitado, color: C.est.habilitado, n: e[2] }, { nombre: NOMBRE_EST.ganador, color: C.est.ganador, n: e[1] }] };
-    });
-    filasEd.push({ label: "Web (en curso)", total: n, segs: segsEstado(lista) });
-    var ed = apiladas(filasEd, "abs"); if (ed) ed.leyenda = leyEstados();
-    // 2. Ganadores por elemento.
-    var gan = h.ganadoresPorElemento ? barras(h.ganadoresPorElemento.filter(function (p) { return p[1] > 0; }), { total: h.ganadores, unidad: "Ganadores", cabecera: "Elemento", color: C.est.ganador }) : null;
-    // 3. Peso de cada elemento: histórico vs esta convocatoria (solo los nombres que coinciden).
-    var comunes = ["Rap", "Break dance", "Freestyle", "DJ", "Graffiti"];
-    var hm = {}; (h.porElemento || []).forEach(function (p) { hm[p[0]] = p[1]; });
-    var hOtros = h.total - comunes.reduce(function (s, k) { return s + (hm[k] || 0); }, 0);
-    var menciones = lista.reduce(function (s, i) { return s + elems(i).length; }, 0);
-    var am = {}; lista.forEach(function (i) { elems(i).forEach(function (e) { am[e] = (am[e] || 0) + 1; }); });
-    var aOtros = menciones - comunes.reduce(function (s, k) { return s + (am[k] || 0); }, 0);
-    var filas = comunes.map(function (k) { return { k: k, h: div(hm[k] || 0, h.total), a: div(am[k] || 0, menciones), hn: hm[k] || 0, an: am[k] || 0 }; })
-      .concat([{ k: "Otros", h: div(hOtros, h.total), a: div(aOtros, menciones), hn: hOtros, an: aOtros }]);
-    var maxP = Math.max.apply(null, filas.map(function (f) { return Math.max(f.h, f.a); }).concat([0.01]));
-    var pares = {
-      html: '<div class="an-pares">' + filas.map(function (f) {
-        return '<div class="an-pr"' + tip(f.k, [[C.contexto, "Histórico", pct(f.h, 1) + " (" + f.hn + ")"], [C.celeste, "Esta convocatoria", pct(f.a, 1) + " (" + f.an + ")"]]) + '><span class="an-l">' + esc(f.k) + '</span><span class="an-p2">' +
-          '<span class="an-p"><i style="width:' + (f.h / maxP * 84).toFixed(1) + "%;background:" + C.contexto + '"></i><b>' + pct(f.h) + "</b></span>" +
-          '<span class="an-p"><i style="width:' + (f.a / maxP * 84).toFixed(1) + "%;background:" + C.celeste + '"></i><b>' + pct(f.a) + "</b></span></span></div>";
-      }).join("") + "</div>",
-      leyenda: leyenda([[C.contexto, "Histórico 2017–2026 (" + h.total + " registros)"], [C.celeste, "Esta convocatoria (" + menciones + " menciones)"]]),
-      tabla: { cols: ["Elemento", "Histórico (%)", "Histórico (n)", "Esta convocatoria (%)", "Esta convocatoria (n)"], rows: filas.map(function (f) { return [f.k, pct(f.h, 1), f.hn, pct(f.a, 1), f.an]; }) }
-    };
-    // 4. Categorías del histórico (los grupos pequeños se agrupan) y 5. calidad de la base original.
     var cats = h.porCategoria ? barras(agruparPequenos(h.porCategoria), { total: h.total, unidad: "Registros", cabecera: "Categoría", colorFn: function (k) { return k === "Sin dato" ? C.est.inhabilitado : C.celeste; } }) : null;
-    var cal = h.calidad ? medidores(h.calidad.vacios.map(function (v) { return { nombre: v[0] === "Contratos 2017 autogenerados" ? "Contratos 2017 con número real" : v[0].replace(" vacía", " diligenciada").replace(" vacíos", " diligenciados").replace(" vacío", " diligenciado"), ok: h.total - v[1], total: h.total }; })
-      .concat(h.calidad.sinCobertura.map(function (c) { return { nombre: c, ok: 0, total: h.total }; }))) : null;
-    return intro("Cifras reales del histórico que entregó el colectivo (2017–2026), ya depuradas. Solo agregados: sin nombres.") + tiles +
-      '<div class="an-g2">' +
-      tarjeta("hed", "Registros por edición", "Estado de cada edición; la última fila son las inscripciones de esta página", ed, "", "Histórico") +
-      tarjeta("hgan", "¿En qué elementos ganan?", "Ganadores del histórico por elemento", gan, "", "Histórico") + "</div>" +
-      '<div class="an-g1">' + tarjeta("hel", "Peso de cada elemento", "Porcentaje sobre el total de cada fuente", pares, "", "Comparación") + "</div>" +
-      '<div class="an-g2">' +
-      tarjeta("hcat", "Categorías del histórico", "Mezclan trayectoria con modalidad (B girls, DJ rap…). Grupos de menos de " + MIN_GRUPO + " se agrupan.", cats, "", "Histórico") +
-      tarjeta("hcal", "Calidad de la base original", h.calidad ? h.calidad.porConfirmar + " de " + h.total + " registros quedaron por confirmar con el Consejo" : "", cal, "", "Calidad") + "</div>" +
-      '<p class="an-nota">Cómo leerlo: el histórico asigna un solo elemento a cada registro y el formulario permite varios, por eso se compara el peso de cada elemento sobre su total. ' +
-      "Audiovisual, Ilustración y Quinto elemento no existen en el formulario actual; junto con Beat box, Beatmaking, Conocimiento y los demás se agrupan en «Otros». El histórico no trae localidad, barrio, UPZ, género ni edad (0 %).</p>";
+    return tiles + publico(h, true) +
+      (cats ? '<div class="an-g1">' + tarjeta("pub-cat", "¿En qué categorías se inscribieron?", "Grupos de menos de " + MIN_GRUPO + " registros se agrupan. «Sin dato»: el registro no trae categoría.", cats, "", "Categorías") + "</div>" : "");
   }
 
   // Campos del formulario que se miden en «Calidad de datos». [nombre, valor, opcional, aplica a…]
@@ -544,6 +507,7 @@ HHK.analitica = (function () {
     ["Año de inicio", function (i, v) { return v.anioInicio; }],
     ["Autorización del representante (si es menor)", function (i, v) { return v.autorizacionRepresentante ? "x" : ""; }, false, function (i) { return Number(d(i).edad) < 18; }],
     ["Alcance digital", function (i, v) { return v.alcance; }, true],
+    ["Enlace del show en vivo", function (i, v) { return v.showEnVivo; }],
     ["Redes", function (i, v) { return v.redes; }, true],
     ["Soporte de trayectoria", function (i, v) { return v.soporte; }, true],
     ["Resumen de trayectoria", function (i, v) { return v.trayectoria; }, true]
@@ -566,7 +530,7 @@ HHK.analitica = (function () {
       '<p class="an-nota">Los campos opcionales no se marcan como pendientes. «Sin dato» en los gráficos significa que ese campo llegó vacío.</p>';
   }
 
-  var TABS = [["resumen", "Resumen", tResumen], ["revision", "Revisión", tRevision], ["perfil", "Perfil", tPerfil], ["territorio", "Territorio", tTerritorio], ["historico", "Histórico", tHistorico], ["calidad", "Calidad de datos", tCalidad]];
+  var TABS = [["resumen", "Resumen", tResumen], ["revision", "Revisión", tRevision], ["perfil", "Perfil", tPerfil], ["territorio", "Territorio", tTerritorio], ["calidad", "Calidad de datos", tCalidad]];
 
   // ---------- panel completo ----------
   function selector(k, etiqueta, opciones) {
@@ -601,7 +565,7 @@ HHK.analitica = (function () {
 
   // ---------- cifras públicas agregadas (sección «Quiénes somos») ----------
   // Solo agregados del histórico; los grupos pequeños se agrupan. No hay nombres, documentos ni direcciones.
-  function publico(h) {
+  function publico(h, sinTitulo) {
     if (!h || !h.porEdicion) return "";
     var ed = columnas(h.porEdicion, { unidad: "Registros", cabecera: "Año", sinPct: true });
     var el = barras(h.porElemento, { total: h.total, unidad: "Registros", cabecera: "Elemento" });
@@ -610,7 +574,7 @@ HHK.analitica = (function () {
       { nombre: "Ganadores", n: h.ganadores, color: C.est.ganador, txt: "#0b0b0b" },
       { nombre: "Inhabilitados", n: h.inhabilitados, color: C.est.inhabilitado }]);
     var gan = h.ganadoresPorElemento ? barras(h.ganadoresPorElemento.filter(function (p) { return p[1] > 0; }), { total: h.ganadores, unidad: "Ganadores", cabecera: "Elemento", color: C.est.ganador }) : null;
-    return '<p class="ceja" style="margin-top:38px">El histórico en datos</p>' +
+    return (sinTitulo ? "" : '<p class="ceja" style="margin-top:38px">El histórico en datos</p>') +
       '<p class="an-intro">Cifras reales de los festivales (2017, 2022, 2023 y 2026), depuradas por el equipo de analítica. Son agregados: no incluyen nombres.</p>' +
       '<div class="an-g2">' +
       tarjeta("pub-ed", "¿Cuántos registros hubo por año?", "Participaciones registradas en cada edición", ed, "", "Ediciones") +
@@ -711,6 +675,7 @@ HHK.analitica = (function () {
   return {
     panel: panel,
     publico: publico,
+    historicoPublico: historicoPublico,
     filtrar: filtrar,
     pestana: function () { return S.tab; },
     codigos: codigos,

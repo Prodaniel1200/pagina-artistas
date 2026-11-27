@@ -36,6 +36,9 @@ Todas responden JSON. Cuando hay error, respondan con un código 4xx o 5xx y
 | `enviarInscripcion` | `POST /inscripciones/mia/enviar` | token | inscripción |
 | `listarInscripciones` | `GET /inscripciones` | token (operador o juradx) | lista |
 | `cambiarEstado` | `PATCH /inscripciones/:id/estado` | `{estado, motivo}` | inscripción |
+| `abrirDocumento` | `GET /inscripciones/:id/documentos/:tipo` | token (operador o juradx) | el archivo (PDF o imagen) con `Content-Type` y `Content-Disposition` |
+| `guardarRevision` | `PUT /inscripciones/:id/revision` | `{items: {clave: {valor, nota}}, abiertos: [tipos]}` (solo operador) | inscripción con `revision: {items, abiertos, fecha, por}` |
+| `publicaciones` | `GET /publicaciones` | – | lista `{anio, titulo, url}` para el histórico público |
 | `verificarResidencia` | `PATCH /inscripciones/:id/residencia` | `{estado, nota}` (`pendiente`, `verificada` o `no_verificada`) | inscripción con `verificacion: {estado, fecha, por, nota}` |
 | `historico` | `GET /estadisticas/historico` | – | cifras agregadas (forma en `semilla.js`: total, unicos, porEdicionEstado, porElemento, ganadoresPorElemento, porCategoria, calidad) |
 
@@ -64,8 +67,12 @@ Estados posibles: `borrador`, `inscrito`, `habilitado`, `inhabilitado`, `ganador
 - **Duplicidad:** rechazar una inscripción si el documento ya tiene otra activa en otra
   localidad. La página lo consulta antes, pero la regla debe vivir en la base de datos.
 - **Motivo obligatorio:** no permitir el estado `inhabilitado` sin motivo.
-- **Permisos:** un artista solo ve y edita su inscripción; solo el operador cambia estados;
-  el juradx solo ve las habilitadas, sin documento de identidad.
+- **Permisos:** un artista solo ve y edita su inscripción; solo el operador cambia estados y guarda
+  la lista de verificación; el operador y el juradx pueden abrir los documentos (el juradx solo de
+  las propuestas habilitadas). El Excel y el tablero son solo del operador.
+- **Lista de verificación:** no aceptar el estado `habilitado` si la revisión guardada tiene algún
+  requisito en `no_cumple` o sin revisar (valores: `cumple`, `no_cumple`, `no_aplica`).
+- **Show en vivo:** `datos.showEnVivo` es obligatorio y debe ser un enlace `https://`.
 - **Documentos:** guardarlos en almacenamiento privado (no en una carpeta pública) y validar
   tipo (PDF, JPG, PNG) y tamaño (5 MB) también en el servidor.
 - **Contraseñas:** guardarlas con hash, nunca en texto plano.

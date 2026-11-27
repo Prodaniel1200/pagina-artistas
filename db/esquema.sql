@@ -46,6 +46,7 @@ create table artistas (
   elementos         text[] not null,
   integrantes       int default 1,
   redes             text,
+  show_en_vivo      text not null check (show_en_vivo ~* '^https?://'),  -- enlace de un show en vivo (obligatorio)
   anio_inicio       int,
   alcance_digital   int,                           -- seguidores de su red principal (lo pide la Hoja1 del Consejo)
   trayectoria       text,
@@ -167,3 +168,25 @@ from inscripciones i
 join artistas a on a.id = i.artista_id
 left join verificaciones_residencia v on v.inscripcion_id = i.id
 where i.estado <> 'borrador';
+
+-- --------------------------------------------------------------------------
+-- Ronda 3: lista de verificación de requisitos que hace el operador.
+-- Un requisito ligado a un documento solo se marca después de abrirlo (abiertos).
+-- --------------------------------------------------------------------------
+create table revisiones_requisitos (
+  inscripcion_id  uuid not null references inscripciones(id),
+  requisito       text not null check (requisito in ('identidad','edad','residencia','hoja_vida','stage_plot','show','duplicidad','datos')),
+  valor           text not null check (valor in ('cumple','no_cumple','no_aplica')),
+  nota            text,
+  revisado_por    uuid references usuarios(id),
+  revisado_en     timestamptz not null default now(),
+  primary key (inscripcion_id, requisito)
+);
+
+create table documentos_abiertos (
+  inscripcion_id  uuid not null references inscripciones(id),
+  tipo            text not null,                   -- tipo de documento o 'show'
+  abierto_por     uuid references usuarios(id),
+  abierto_en      timestamptz not null default now(),
+  primary key (inscripcion_id, tipo, abierto_por)
+);

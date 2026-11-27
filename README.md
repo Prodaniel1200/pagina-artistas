@@ -23,14 +23,20 @@ Para probar la regla de duplicidad, registre un artista con el documento `100000
 ## Qué hace
 
 - **Inicio:** ingreso por tipo de usuario y creación de cuenta de artista.
-- **A · Quiénes somos:** espacio para el video institucional y cifras del histórico.
-- **B · Registro:** formulario en 5 pasos, validación de documento duplicado, carga de
-  documentos, autorización de datos y seguimiento del estado con su motivo.
-- **C · Audiovisual:** galería filtrable por elemento.
-- **Panel:** el operador habilita, inhabilita (con motivo obligatorio) y marca ganadores, y ve un
-  tablero gráfico con filtros (resumen, perfil artístico, territorio, histórico y calidad de los datos;
-  ver `docs/ANALITICA.md`). Cada inscripción nueva también queda en el Excel descargable.
-  El juradx ve solo las propuestas habilitadas.
+- **A · Quiénes somos:** espacio para el video institucional y acceso al histórico.
+- **B · Registro:** formulario en 5 pasos, validación de documento duplicado, barrio por UPZ de
+  Kennedy (listado oficial), enlace obligatorio de un show en vivo, carga de documentos,
+  autorización de datos y seguimiento del estado con su motivo.
+- **C · Audiovisual:** videos reales de los festivales de Kennedy (2009–2025), filtrables por año.
+- **Histórico (público):** cifras del histórico 2017–2026 y línea de tiempo con videos y
+  publicaciones del colectivo. Lo puede ver cualquiera, sin ingresar.
+- **Panel del operador:** «Revisar requisitos» abre una ventana con los documentos (se ven en la
+  misma página) y la lista de verificación: cada requisito se marca *Cumple* o *No cumple*, y
+  antes hay que abrir el documento del que depende (prerrequisito). Solo se puede habilitar si
+  todo cumple; si algo no cumple, el motivo se redacta solo. El tablero gráfico y el Excel
+  descargable son del equipo de analítica (ver `docs/ANALITICA.md`) y solo los ve el operador.
+- **Panel de juradx:** ve las propuestas habilitadas, abre sus documentos y el show en vivo, y
+  ve el resultado de la lista de verificación (sin poder cambiarla).
 
 ## Estructura
 
@@ -43,8 +49,10 @@ hiphop-kennedy/
 │   ├── config.js               Configuración (aquí se cambia la fuente de datos)
 │   ├── api.js                  Puerta única entre pantallas y datos
 │   ├── app.js                  Pantallas y navegación
-│   ├── analitica.js            Tablero gráfico del operador (solo lee los datos)
+│   ├── analitica.js            Tablero gráfico del operador e histórico público
+│   ├── requisitos.js           Lista de verificación de requisitos (Cumple / No cumple)
 │   └── datos/
+│       ├── barrios-kennedy.js  Barrios de Kennedy por UPZ (listado oficial)
 │       ├── semilla.js          Catálogos y datos de prueba
 │       ├── semilla-demo.js     38 inscripciones ficticias para ver el tablero (se apaga en config.js)
 │       ├── excel-inscripciones.js  Tabla y descarga .xlsx/.csv de las inscripciones
@@ -62,10 +70,13 @@ contrato y se cambia `FUENTE_DATOS` en `js/config.js`. Las pantallas no se tocan
 
 ## Limitaciones del prototipo
 
-- En modo local los documentos no se suben: solo se guarda su nombre y tamaño.
+- En modo local los documentos se guardan en el navegador (IndexedDB): el operador solo ve los
+  archivos que se cargaron en ese mismo navegador. Las inscripciones de prueba muestran una
+  imagen de ejemplo en lugar del documento.
 - Las contraseñas de prueba se guardan sin cifrar en el navegador. No use datos reales.
 - El adaptador REST y el esquema SQL son propuestas sin probar contra un servidor.
-- Los textos de "Quiénes somos" y los videos son de ejemplo hasta que el colectivo entregue los suyos.
+- El texto y el video institucional de "Quiénes somos" son de ejemplo hasta que el colectivo los entregue.
+- Los enlaces de show de las inscripciones de prueba (`video.ejemplo`) son ficticios.
 
 ## Origen de los datos
 
@@ -84,5 +95,5 @@ la página queda en https://prodaniel1200.github.io/pagina-artistas/.
 - Parte del código, los textos y el diseño se hicieron con apoyo de IA (Claude) y fueron
   revisados por el equipo.
 
-## Cambios del equipo de analítica
-Ver `docs/CAMBIOS.md` (hecho antes, hecho ahora y pendiente) y `docs/ANALITICA.md` (tablero).
+## Cambios
+Ver `docs/CAMBIOS.md`: rondas 1 y 2 del equipo de analítica y ronda 3 (correcciones del Consejo).

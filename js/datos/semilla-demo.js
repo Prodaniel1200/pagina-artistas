@@ -120,6 +120,7 @@ window.HHK = window.HHK || {};
         elementos: c[0].split("").map(function (l) { return ELEM[l]; }),
         categoria: CAT[c[1]], integrantes: Number(c[9]),
         redes: k % 3 !== 0 ? "https://redes.ejemplo/" + k : "",
+        showEnVivo: k % 6 !== 0 ? "https://video.ejemplo/show-" + k : "",
         anioInicio: Number(c[10]),
         trayectoria: k % 2 === 0 ? "Resumen de trayectoria de ejemplo." : "",
         soporte: k % 4 === 0 ? "https://soporte.ejemplo/" + k : "",

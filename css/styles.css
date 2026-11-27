@@ -187,3 +187,75 @@ table.t td{padding:11px 8px;border-bottom:1px solid #2F3136;vertical-align:top}
   .doc{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ==========================================================================
+   Ronda 3: histórico público, videos reales y revisión de requisitos
+   ========================================================================== */
+a.vcard{display:block;color:inherit;text-decoration:none}
+a.vcard:hover h3{color:var(--celeste)}
+.mini-v img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mini-v{overflow:hidden;background:var(--bg3)}
+.mini-v .play{position:relative;opacity:.92}
+.cta-hist{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:34px}
+.cta-hist h3{font-size:20px}
+a.guia-link{display:block;color:inherit;text-decoration:none}
+a.guia-link:hover{border-color:var(--celeste)}
+.linea{list-style:none;margin-top:18px;border-left:3px solid var(--vino);padding-left:0}
+.linea li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:16px;padding:14px 0 14px 20px;position:relative}
+.linea li:before{content:"";position:absolute;left:-9px;top:20px;width:15px;height:15px;border-radius:50%;background:var(--amarillo)}
+.l-anio{font-family:var(--f-num);font-size:26px;color:var(--celeste);line-height:1.2}
+.l-cuerpo{display:grid;gap:8px;min-width:0}
+.l-item{display:flex;gap:10px;align-items:baseline;color:var(--blanco);text-decoration:none;overflow-wrap:anywhere}
+.l-item:hover{color:var(--celeste)}
+.tag-fb{background:#2B4C8C}
+
+body.con-modal{overflow:hidden}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,10,12,.78);display:grid;place-items:start center;overflow-y:auto;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.modal-in{width:100%;max-width:1240px;background:var(--bg);border:1px solid var(--line2);border-radius:16px;padding:24px;margin-block:16px;display:grid;gap:16px}
+.modal-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.modal-cab .sub{margin-top:4px}
+.rev-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:start}
+.rev-grid h3{margin-bottom:10px}
+.doclist{list-style:none;display:grid;gap:8px}
+.doclist li{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg2)}
+.doclist li.on{border-color:var(--celeste)}
+.doclist li > div{min-width:0}
+.doclist .sub{display:block;font-size:13px;overflow-wrap:anywhere}
+.visor{margin-top:14px;border:1px solid var(--line2);border-radius:12px;padding:12px;background:var(--bg3)}
+.visor iframe{width:100%;height:560px;border:0;margin-top:10px;background:#fff;border-radius:6px}
+.visor img{display:block;width:100%;height:auto;max-height:620px;object-fit:contain;margin-top:10px;border-radius:6px;background:#fff}
+.vacio-visor{display:grid;place-items:center;min-height:180px;color:var(--gris);font-size:14px;text-align:center}
+.reqs{list-style:none;display:grid;gap:8px}
+.req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--line2);border-radius:10px;padding:12px 14px;background:var(--bg2)}
+.req.r-cumple{border-left-color:var(--verde)}
+.req.r-no_cumple{border-left-color:var(--rosa)}
+.req.r-no_aplica{border-left-color:var(--gris)}
+.req p{font-size:14px}
+.pre{display:block;font-size:12px;color:var(--amarillo);margin-top:4px}
+.pre.ok{color:var(--verde)}
+.pre.auto,.pre.falta{color:var(--gris)}
+.cnc{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.cnc button{background:transparent;border:0;border-right:1px solid var(--line2);color:var(--blanco);font:500 13px var(--f-texto);padding:8px 11px;cursor:pointer;white-space:nowrap}
+.cnc button:last-child{border-right:0}
+.cnc button[disabled]{color:#6B6E74;cursor:not-allowed}
+.cnc .cumple.on{background:var(--verde);color:var(--bg)}
+.cnc .no_cumple.on{background:var(--rosa);color:var(--bg)}
+.cnc .no_aplica.on{background:var(--gris);color:var(--bg)}
+.req-pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-radius:30px;padding:4px 12px;border:1px solid;white-space:nowrap}
+.req-pill.grande{font-size:14px;padding:6px 16px}
+.req-cumple{color:var(--bg);background:var(--verde);border-color:var(--verde)}
+.req-no_cumple{color:var(--bg);background:var(--rosa);border-color:var(--rosa)}
+.req-incompleta{color:var(--amarillo);border-color:var(--amarillo)}
+.req-sin_revisar{color:var(--gris);border-color:var(--gris)}
+.rev-acc{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.modal .motivo{margin-top:14px;min-width:0}
+.modal .motivo textarea{min-height:90px}
+.modal .motivo .btn{justify-self:start}
+@media (max-width:980px){ .rev-grid{grid-template-columns:minmax(0,1fr)} .visor iframe{height:440px} }
+@media (max-width:620px){
+  .req{grid-template-columns:minmax(0,1fr)}
+  .modal-in{padding:16px}
+  .modal-cab{flex-direction:column}
+  .linea li{grid-template-columns:minmax(0,1fr);gap:6px}
+}

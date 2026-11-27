@@ -30,6 +30,27 @@ HHK.adaptadorLocal = (function () {
   function publico(u) { return u ? { id: u.id, nombre: u.nombre, correo: u.correo, rol: u.rol } : null; }
   function hoy() { return new Date().toISOString().slice(0, 10); }
 
+  // ---------- archivos: se guardan en IndexedDB (localStorage no alcanza para PDF de hasta 5 MB) ----------
+  var BD = "hhk-archivos", ALMACEN = "documentos";
+  function abrirBd() {
+    return new Promise(function (ok, no) {
+      if (!window.indexedDB) return no(new Error("Este navegador no permite guardar archivos."));
+      var req = indexedDB.open(BD, 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore(ALMACEN); };
+      req.onsuccess = function () { ok(req.result); };
+      req.onerror = function () { no(new Error("No se pudo abrir el almacenamiento de archivos del navegador.")); };
+    });
+  }
+  function bd(modo, fn) {
+    return abrirBd().then(function (db) {
+      return new Promise(function (ok, no) {
+        var tx = db.transaction(ALMACEN, modo), r = fn(tx.objectStore(ALMACEN));
+        tx.oncomplete = function () { ok(r && r.result); db.close(); };
+        tx.onerror = function () { no(new Error("No se pudo guardar o leer el archivo.")); db.close(); };
+      });
+    });
+  }
+
   return {
     // ---------- Sesión ----------
     sesion: function () {
@@ -86,14 +107,25 @@ HHK.adaptadorLocal = (function () {
       i.datos = datos; guardar();
       return ok(i);
     },
-    // En modo local solo se guarda el nombre y el tamaño del archivo (no el archivo).
+    // El archivo se guarda en IndexedDB de este navegador; la inscripción guarda nombre, tamaño y tipo.
     subirDocumento: function (usuarioId, tipo, archivo) {
       var d = leer();
       var i = d.inscripciones.filter(function (x) { return x.usuarioId === usuarioId; })[0];
       if (!i) return fallo("Guarde primero sus datos personales.");
-      i.documentos[tipo] = { nombre: archivo.name, tamano: archivo.size, fecha: hoy() };
-      guardar();
-      return ok(i.documentos[tipo]);
+      return bd("readwrite", function (st) { return st.put(archivo, i.id + ":" + tipo); }).then(function () {
+        i.documentos[tipo] = { nombre: archivo.name, tamano: archivo.size, mime: archivo.type, fecha: hoy() };
+        guardar();
+        return i.documentos[tipo];
+      });
+    },
+    // Devuelve { nombre, mime, blob } del documento, o blob: null si es una inscripción de prueba sin archivo real.
+    abrirDocumento: function (inscripcionId, tipo) {
+      var i = leer().inscripciones.filter(function (x) { return x.id === inscripcionId; })[0];
+      if (!i || !i.documentos || !i.documentos[tipo]) return fallo("Este documento no se cargó.");
+      var meta = i.documentos[tipo];
+      return bd("readonly", function (st) { return st.get(inscripcionId + ":" + tipo); })
+        .catch(function () { return null; })
+        .then(function (blob) { return { nombre: meta.nombre, mime: (blob && blob.type) || meta.mime || "", blob: blob || null }; });
     },
     enviarInscripcion: function (usuarioId) {
       var d = leer();
@@ -127,13 +159,25 @@ HHK.adaptadorLocal = (function () {
       guardar();
       return ok(i);
     },
+    // Revisión de requisitos (lista de verificación) que hace el operador.
+    guardarRevision: function (id, revision) {
+      var d = leer();
+      var i = d.inscripciones.filter(function (x) { return x.id === id; })[0];
+      if (!i) return fallo("No se encontró la inscripción.");
+      var u = d.usuarios.filter(function (x) { return x.id === d.sesion; })[0];
+      if (!u || u.rol !== "operador") return fallo("Solo el operador puede guardar la revisión.");
+      i.revision = { items: revision.items || {}, abiertos: revision.abiertos || [], fecha: hoy(), por: u.nombre };
+      guardar();
+      return ok(i);
+    },
     historico: function () { return ok(HHK.semilla.historico); },
+    publicaciones: function () { return ok(HHK.semilla.publicaciones || []); },
 
     // Borra los datos de prueba de este navegador y vuelve a la semilla.
     reiniciar: function () {
       memoria = null;
       try { window.localStorage.removeItem(CLAVE); } catch (e) { /* nada que borrar */ }
-      return ok(true);
+      return bd("readwrite", function (st) { return st.clear(); }).catch(function () { return null; }).then(function () { return true; });
     }
   };
 })();
