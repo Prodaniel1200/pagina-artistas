@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://prodaniel1200.github.io/pagina-artistas/sitemap.xml
