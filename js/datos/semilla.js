@@ -19,6 +19,12 @@ HHK.semilla = {
     localidades: ["Usaquén", "Chapinero", "Santa Fe", "San Cristóbal", "Usme", "Tunjuelito", "Bosa", "Kennedy", "Fontibón",
                   "Engativá", "Suba", "Barrios Unidos", "Teusaquillo", "Los Mártires", "Antonio Nariño", "Puente Aranda",
                   "La Candelaria", "Rafael Uribe Uribe", "Ciudad Bolívar", "Sumapaz"],
+    // UPZ de la localidad de Kennedy (lista cerrada: evita «patio bonito» / «Patio Bonito» como dos valores
+    // y permite detectar a quien dice vivir en Kennedy con una UPZ de otra localidad).
+    upzKennedy: ["Américas", "Bavaria", "Calandaima", "Carvajal", "Castilla", "Corabastos", "Gran Britalia",
+                 "Kennedy Central", "Las Margaritas", "Patio Bonito", "Timiza", "Tintal Norte"],
+    // Quién expide el soporte de residencia (Hoja1 del Consejo: certificado o declaración juramentada).
+    emisoresResidencia: ["Junta de Acción Comunal", "Declaración juramentada", "Otro"],
     documentos: [
       { tipo: "identidad", nombre: "Documento de identidad", obligatorio: true },
       { tipo: "residencia", nombre: "Certificado de residencia", obligatorio: true },
@@ -27,12 +33,28 @@ HHK.semilla = {
     ]
   },
 
-  // Cifras reales del histórico entregado por el colectivo (216 registros).
+  // Cifras reales del histórico entregado por el colectivo («variables SISTEMA DE FESTIVALES.xlsx», 216 registros),
+  // ya depuradas por el equipo (tablas 6 a 9 del Segundo avance). Solo agregados: sin nombres.
   historico: {
-    total: 216, habilitados: 159, ganadores: 47, inhabilitados: 10,
+    total: 216, unicos: 189, repetidas: 27,
+    habilitados: 159, ganadores: 47, inhabilitados: 10,
     porEdicion: [["2017", 13], ["2022", 53], ["2023", 109], ["2026", 41]],
+    // [año, ganadores, habilitados, inhabilitados]
+    porEdicionEstado: [["2017", 13, 0, 0], ["2022", 21, 29, 3], ["2023", 0, 102, 7], ["2026", 13, 28, 0]],
     porElemento: [["Rap", 140], ["Audiovisual", 16], ["Break dance", 15], ["Freestyle", 13], ["DJ", 12],
-                  ["Ilustración", 8], ["Quinto elemento", 7], ["Graffiti", 5]]
+                  ["Ilustración", 8], ["Quinto elemento", 7], ["Graffiti", 5]],
+    ganadoresPorElemento: [["Rap", 29], ["Break dance", 8], ["Graffiti", 4], ["Freestyle", 3], ["DJ", 3],
+                           ["Audiovisual", 0], ["Ilustración", 0], ["Quinto elemento", 0]],
+    // En el histórico la «categoría» mezcla trayectoria con modalidad (B girls, DJ rap, Show de escuelas…).
+    porCategoria: [["Larga trayectoria", 64], ["Emergentes", 58], ["Sin dato", 52], ["Mediana", 8], ["B girls", 7],
+                   ["Leyendas distrital", 7], ["Show de escuelas", 5], ["Leyendas locales", 5], ["DJ rap", 4],
+                   ["B boys", 2], ["DJ break dance", 2], ["DJ freestyle / Única propuesta", 2]],
+    // Calidad de la base original (tabla 6): registros con el campo vacío o por confirmar.
+    calidad: {
+      porConfirmar: 88,
+      vacios: [["Categoría vacía", 52], ["Contrato y operador vacíos", 94], ["Nombre artístico vacío", 41], ["Contratos 2017 autogenerados", 13]],
+      sinCobertura: ["Localidad de residencia", "Barrio y UPZ", "Género", "Edad"]
+    }
   },
 
   // Cuentas de demostración (contraseña: demo1234).

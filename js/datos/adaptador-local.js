@@ -115,6 +115,18 @@ HHK.adaptadorLocal = (function () {
       i.estado = estado; i.motivo = estado === "inhabilitado" ? motivo.trim() : ""; guardar();
       return ok(i);
     },
+    // Verificación de residencia (la hace el operador): "pendiente" | "verificada" | "no_verificada".
+    // «No verificada» es un indicio para que lo revise la entidad competente, no una acusación.
+    verificarResidencia: function (id, estado, nota) {
+      var d = leer();
+      var i = d.inscripciones.filter(function (x) { return x.id === id; })[0];
+      if (!i) return fallo("No se encontró la inscripción.");
+      if (["pendiente", "verificada", "no_verificada"].indexOf(estado) < 0) return fallo("Estado de verificación no válido.");
+      var u = d.usuarios.filter(function (x) { return x.id === d.sesion; })[0];
+      i.verificacion = { estado: estado, fecha: hoy(), por: u ? u.nombre : "", nota: String(nota || "").trim() };
+      guardar();
+      return ok(i);
+    },
     historico: function () { return ok(HHK.semilla.historico); },
 
     // Borra los datos de prueba de este navegador y vuelve a la semilla.

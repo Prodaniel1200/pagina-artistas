@@ -27,8 +27,10 @@ Para probar la regla de duplicidad, registre un artista con el documento `100000
 - **B · Registro:** formulario en 5 pasos, validación de documento duplicado, carga de
   documentos, autorización de datos y seguimiento del estado con su motivo.
 - **C · Audiovisual:** galería filtrable por elemento.
-- **Panel:** el operador habilita, inhabilita (con motivo obligatorio) y marca ganadores;
-  ve estadísticas por elemento, género y edad. El juradx ve solo las propuestas habilitadas.
+- **Panel:** el operador habilita, inhabilita (con motivo obligatorio) y marca ganadores, y ve un
+  tablero gráfico con filtros (resumen, perfil artístico, territorio, histórico y calidad de los datos;
+  ver `docs/ANALITICA.md`). Cada inscripción nueva también queda en el Excel descargable.
+  El juradx ve solo las propuestas habilitadas.
 
 ## Estructura
 
@@ -36,12 +38,16 @@ Para probar la regla de duplicidad, registre un artista con el documento `100000
 hiphop-kennedy/
 ├── index.html                  Estructura de la página
 ├── css/styles.css              Estilos y paleta
+├── css/analitica.css           Estilos del tablero del operador
 ├── js/
 │   ├── config.js               Configuración (aquí se cambia la fuente de datos)
 │   ├── api.js                  Puerta única entre pantallas y datos
 │   ├── app.js                  Pantallas y navegación
+│   ├── analitica.js            Tablero gráfico del operador (solo lee los datos)
 │   └── datos/
 │       ├── semilla.js          Catálogos y datos de prueba
+│       ├── semilla-demo.js     38 inscripciones ficticias para ver el tablero (se apaga en config.js)
+│       ├── excel-inscripciones.js  Tabla y descarga .xlsx/.csv de las inscripciones
 │       ├── adaptador-local.js  Guarda en el navegador (modo actual)
 │       └── adaptador-rest.js   Plantilla para conectar un servidor
 ├── fonts/                      Tipografías
@@ -77,3 +83,6 @@ la página queda en https://prodaniel1200.github.io/pagina-artistas/.
   Nothing You Could Do, Smooch Sans y Poppins.
 - Parte del código, los textos y el diseño se hicieron con apoyo de IA (Claude) y fueron
   revisados por el equipo.
+
+## Cambios del equipo de analítica
+Ver `docs/CAMBIOS.md` (hecho antes, hecho ahora y pendiente) y `docs/ANALITICA.md` (tablero).

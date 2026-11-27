@@ -47,8 +47,15 @@ create table artistas (
   integrantes       int default 1,
   redes             text,
   anio_inicio       int,
+  alcance_digital   int,                           -- seguidores de su red principal (lo pide la Hoja1 del Consejo)
   trayectoria       text,
-  soporte           text
+  soporte           text,
+  cert_emisor       text,                          -- 'Junta de Acción Comunal' | 'Declaración juramentada' | 'Otro'
+  cert_fecha        date,                          -- fecha de expedición del soporte de residencia
+  autoriza_representante boolean default false,    -- obligatorio si edad < 18 (Ley 1581 de 2012)
+  -- UPZ de Kennedy: lista cerrada. Si localidad = 'Kennedy', la UPZ debe ser una de estas.
+  check (localidad <> 'Kennedy' or upz in ('Américas','Bavaria','Calandaima','Carvajal','Castilla','Corabastos',
+         'Gran Britalia','Kennedy Central','Las Margaritas','Patio Bonito','Timiza','Tintal Norte'))
 );
 
 create table inscripciones (
@@ -59,6 +66,8 @@ create table inscripciones (
   estado           text not null default 'borrador'
                    check (estado in ('borrador','inscrito','habilitado','inhabilitado','ganador')),
   motivo           text,
+  contrato         text,                           -- para ganadores: número de contrato (vacío en el 43,5 % del histórico)
+  operador         text,                           -- para ganadores: operador del festival
   fecha            date not null default current_date,
   unique (artista_id, convocatoria_id),
   -- Toda inhabilitación debe quedar con su motivo.
@@ -108,4 +117,53 @@ select c.id as convocatoria_id, i.estado, a.genero, a.localidad,
 from inscripciones i
 join artistas a on a.id = i.artista_id
 join convocatorias c on c.id = i.convocatoria_id
+where i.estado <> 'borrador';
+
+
+-- ==========================================================================
+-- Verificación de residencia (OE3 del proyecto de analítica)
+-- La hace el operador. «no_verificada» es un indicio para la entidad competente, no una acusación.
+-- ==========================================================================
+create table verificaciones_residencia (
+  inscripcion_id  uuid primary key references inscripciones(id),
+  estado          text not null default 'pendiente' check (estado in ('pendiente','verificada','no_verificada')),
+  verificado_por  uuid references usuarios(id),
+  verificado_en   timestamptz,
+  nota            text
+);
+
+-- Quién cambió un estado y cuándo (trazabilidad ante una queja).
+create table cambios_estado (
+  id              uuid primary key default gen_random_uuid(),
+  inscripcion_id  uuid not null references inscripciones(id),
+  estado_anterior text,
+  estado_nuevo    text not null,
+  motivo          text,
+  cambiado_por    uuid not null references usuarios(id),
+  cambiado_en     timestamptz not null default now()
+);
+
+-- Histórico depurado y anonimizado (216 registros, 2017–2026). Sin nombres: solo el código P001, P002…
+-- Los campos que el histórico no trae (localidad, género, edad) quedan fuera a propósito.
+create table historico_festivales (
+  codigo      text not null,                       -- misma persona o agrupación = mismo código (189 únicos)
+  anio        int  not null,
+  elemento    text not null,
+  categoria   text,                                -- 'Sin dato' cuando venía vacío
+  estado      text not null check (estado in ('ganador','habilitado','inhabilitado')),
+  por_confirmar boolean not null default false     -- 88 registros marcados para confirmar con el Consejo
+);
+
+-- Casos para verificar, ANONIMIZADOS: código en vez de nombre; sin documento, dirección ni barrio.
+-- «n_en_direccion» cuenta documentos distintos con la misma dirección (indicio, no prueba).
+create view vw_casos_verificacion as
+select 'P' || lpad((row_number() over (order by i.fecha, i.id))::text, 3, '0') as codigo,
+       i.estado, a.localidad, a.upz, i.fecha,
+       coalesce(v.estado, 'pendiente') as verificacion,
+       (a.localidad <> 'Kennedy') as declara_fuera_de_kennedy,
+       not exists (select 1 from documentos d where d.inscripcion_id = i.id and d.tipo = 'residencia') as sin_certificado,
+       (select count(distinct a2.documento) from artistas a2 where lower(trim(a2.direccion)) = lower(trim(a.direccion))) as n_en_direccion
+from inscripciones i
+join artistas a on a.id = i.artista_id
+left join verificaciones_residencia v on v.inscripcion_id = i.id
 where i.estado <> 'borrador';

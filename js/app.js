@@ -152,11 +152,11 @@
       "<p>Rap, break dance, DJ, freestyle, graffiti y más: cada elemento tiene su lugar y sus categorías.</p>" +
       '<p><span class="ejemplo">Texto de ejemplo · el colectivo entregará la descripción oficial</span></p></div></div>' +
       '<div class="cifras">' +
-      '<div class="cifra"><div class="n">' + h.total + '</div><div class="l">participaciones registradas en los festivales desde 2017</div></div>' +
+      '<div class="cifra"><div class="n">' + h.total + '</div><div class="l">participaciones registradas desde 2017' + (h.unicos ? ", de " + h.unicos + " participantes distintos" : "") + "</div></div>" +
       '<div class="cifra"><div class="n">' + h.ganadores + '</div><div class="l">artistas y agrupaciones ganadoras</div></div>' +
       '<div class="cifra"><div class="n">' + h.porElemento.length + '</div><div class="l">elementos y disciplinas con participación</div></div>' +
       '<div class="cifra"><div class="n">' + h.porEdicion.length + '</div><div class="l">ediciones con registro: ' + e(h.porEdicion.map(function (x) { return x[0]; }).join(", ")) + "</div></div></div>" +
-      '<p class="ceja" style="margin-top:38px">Antes de inscribirte</p><div class="guias">' +
+      HHK.analitica.publico(st.historico) + '<p class="ceja" style="margin-top:38px">Antes de inscribirte</p><div class="guias">' +
       '<div class="card"><span class="tag">Guía</span><h3>¿Cómo funciona una convocatoria pública?</h3><p>Qué es un operador, quién decide y en qué fechas.</p></div>' +
       '<div class="card"><span class="tag">Reglas</span><h3>Categorías y requisitos</h3><p>Emergentes, mediana y larga trayectoria, leyendas: qué pide cada una.</p></div>' +
       '<div class="card"><span class="tag">Memoria</span><h3>Afiches históricos</h3><p>La circulación del hip hop en Kennedy, edición por edición.</p></div></div>';
@@ -168,7 +168,7 @@
     return '<div class="resumen">' +
       "<div>Nombre artístico<b>" + e(d.nombreArtistico) + "</b></div><div>Convocatoria<b>" + e(st.cat.convocatoria.nombre) + "</b></div>" +
       "<div>Elemento<b>" + e((d.elementos || []).join(", ")) + "</b></div><div>Categoría<b>" + e(d.categoria) + "</b></div>" +
-      "<div>Fecha de envío<b>" + e(i.fecha) + "</b></div><div>Documentos cargados<b>" + (docs.length ? e(docs.map(function (x) { return x.nombre; }).join(", ")) : "Ninguno") + "</b></div></div>";
+      "<div>Fecha de envío<b>" + e(i.fecha) + "</b></div><div>Verificación de residencia<b>" + e({ pendiente: "En revisión", verificada: "Verificada", no_verificada: "El Consejo necesita revisar su soporte" }[(i.verificacion && i.verificacion.estado) || "pendiente"]) + "</b></div><div>Documentos cargados<b>" + (docs.length ? e(docs.map(function (x) { return x.nombre; }).join(", ")) : "Ninguno") + "</b></div></div>";
   }
   function vRegistro() {
     var cab = '<p class="ceja">Sección B</p><span class="graf">REGISTRO</span>';
@@ -200,9 +200,14 @@
         chips("genero", "Identidad de género", st.cat.generos, d.genero, false, "c3") +
         chips("enfoque", "Enfoque diferencial (opcional)", st.cat.enfoques, d.enfoque || "Ninguno", false, "c3") + "</div>";
     } else if (R.paso === 1) {
+      var enK = (d.localidad || "Kennedy") === "Kennedy";
       cuerpo = '<div class="fgrid">' + campo("direccion", "Dirección de residencia", d.direccion, { clase: "c2" }) + campo("barrio", "Barrio", d.barrio) +
-        selector("localidad", "Localidad", st.cat.localidades, d.localidad || "Kennedy") + campo("upz", "UPZ", d.upz, { opcional: true }) + "</div>" +
-        '<p class="ayuda" style="margin-top:14px">La convocatoria pide certificado de residencia en la localidad; lo cargas en el paso 5.</p>';
+        selector("localidad", "Localidad", st.cat.localidades, d.localidad || "Kennedy") +
+        (enK ? selector("upz", "UPZ de Kennedy", st.cat.upzKennedy, d.upz) : campo("upz", "UPZ", d.upz, { opcional: true })) +
+        '<div class="c3"><p class="ceja" style="margin-top:6px">Soporte de residencia</p></div>' +
+        selector("certEmisor", "Quién expide el soporte", st.cat.emisoresResidencia, d.certEmisor) +
+        campo("certFecha", "Fecha de expedición", d.certFecha, { tipo: "date", attrs: ' max="' + new Date().toISOString().slice(0, 10) + '"' }) + "</div>" +
+        '<p class="ayuda" style="margin-top:14px">El Consejo usa la UPZ y el soporte para verificar que vive en la localidad. El archivo del certificado o de la declaración lo cargas en el paso 5.</p>';
     } else if (R.paso === 2) {
       cuerpo = '<div class="fgrid">' + chips("elementos", "Elemento hip hop (puedes marcar varios)", st.cat.elementos, d.elementos, true, "c3") +
         selector("categoria", "Categoría a la que te postulas", st.cat.categorias, d.categoria) +
@@ -212,6 +217,7 @@
       var anios = d.anioInicio ? new Date().getFullYear() - Number(d.anioInicio) : null;
       cuerpo = '<div class="fgrid">' + campo("anioInicio", "Año en que empezó a presentarse", d.anioInicio, { tipo: "number", attrs: ' min="1970" max="' + new Date().getFullYear() + '"', ayuda: anios != null && anios >= 0 ? "Trayectoria: " + anios + " años." : "" }) +
         campo("soporte", "Enlace de soporte de trayectoria", d.soporte, { opcional: true, clase: "c2" }) +
+        campo("alcance", "Alcance digital: seguidores en su red principal", d.alcance, { tipo: "number", opcional: true, attrs: ' min="0"' }) +
         '<div class="campo c3"><label for="f-trayectoria">Resumen de trayectoria (opcional)</label><textarea class="in" id="f-trayectoria" data-campo="trayectoria">' + e(d.trayectoria) + "</textarea></div></div>";
     } else {
       var docs = (i && i.documentos) || {};
@@ -222,12 +228,14 @@
           (R.errores["doc-" + x.tipo] ? '<span class="error">' + e(R.errores["doc-" + x.tipo]) + "</span>" : "") + "</div>" +
           '<input type="file" id="doc-' + x.tipo + '" data-doc="' + x.tipo + '" accept=".pdf,.jpg,.jpeg,.png" aria-label="Cargar ' + e(x.nombre) + '"></div>';
       }).join("") + "</div>" +
+        (Number(d.edad) < 18 ? '<label class="check" for="f-autorizacionRepresentante"><input type="checkbox" id="f-autorizacionRepresentante" data-campo="autorizacionRepresentante"' + (d.autorizacionRepresentante ? " checked" : "") + "><span>Soy menor de 18 años y cuento con la autorización de mi madre, padre o representante legal para inscribirme y para el tratamiento de mis datos.</span></label>" +
+          (R.errores.autorizacionRepresentante ? '<span class="error">' + e(R.errores.autorizacionRepresentante) + "</span>" : "") : "") +
         '<label class="check" for="f-consentimiento"><input type="checkbox" id="f-consentimiento" data-campo="consentimiento"' + (d.consentimiento ? " checked" : "") + "><span>Autorizo el tratamiento de mis datos personales para esta convocatoria y para estadísticas anónimas, conforme a la Ley 1581 de 2012.</span></label>" +
         (R.errores.consentimiento ? '<span class="error">' + e(R.errores.consentimiento) + "</span>" : "");
     }
 
     var lado = '<div class="lado"><div class="card"><h3>¿Por qué pedimos estos datos?</h3><p style="margin-top:8px">Con ellos el colectivo sabe quién participa y puede priorizar a grupos con menos acceso.</p>' +
-      "<ul><li>El documento evita inscripciones duplicadas.</li><li>Edad, género y enfoque diferencial alimentan las estadísticas, sin mostrar tu nombre.</li><li>Puedes corregir tu información antes de enviarla.</li></ul></div>" +
+      "<ul><li>El documento evita inscripciones duplicadas.</li><li>Edad, género y enfoque diferencial alimentan las estadísticas, sin mostrar tu nombre.</li><li>La UPZ y el soporte de residencia permiten al Consejo verificar que vives en la localidad.</li><li>Puedes corregir tu información antes de enviarla.</li></ul></div>" +
       '<div class="card"><h3>Convocatoria</h3><p style="margin-top:8px;color:var(--blanco)">' + e(st.cat.convocatoria.nombre) + '</p><p>Tu avance se guarda al pasar de un paso a otro.</p></div></div>';
 
     return cab + pasos + '<div class="rgrid"><form class="card" data-form="registro" novalidate>' + cuerpo +
@@ -249,13 +257,19 @@
       d.documento = String(d.documento || "").replace(/\D/g, "");
       if (!/^\d{5,12}$/.test(d.documento)) er.documento = "Escriba solo números (entre 5 y 12 dígitos).";
       if (!(Number(d.edad) >= 6 && Number(d.edad) <= 99)) er.edad = "Escriba una edad entre 6 y 99.";
-    } else if (n === 1) { req("direccion"); req("barrio"); req("localidad", "Seleccione una opción.");
+    } else if (n === 1) {
+      req("direccion"); req("barrio"); req("localidad", "Seleccione una opción.");
+      if ((d.localidad || "Kennedy") === "Kennedy") req("upz", "Seleccione la UPZ de Kennedy.");
+      req("certEmisor", "Seleccione una opción."); req("certFecha", "Escriba la fecha de expedición.");
+      if (d.certFecha && d.certFecha > new Date().toISOString().slice(0, 10)) er.certFecha = "La fecha no puede ser futura.";
     } else if (n === 2) { req("elementos", "Marque al menos un elemento."); req("categoria", "Seleccione una opción.");
     } else if (n === 3) {
       var a = Number(d.anioInicio); if (!(a >= 1970 && a <= new Date().getFullYear())) er.anioInicio = "Escriba un año entre 1970 y " + new Date().getFullYear() + ".";
+      if (d.alcance !== "" && d.alcance != null && !(Number(d.alcance) >= 0)) er.alcance = "Escriba un número igual o mayor que 0.";
     } else {
       var docs = (st.reg.insc && st.reg.insc.documentos) || {};
       st.cat.documentos.forEach(function (x) { if (x.obligatorio && !docs[x.tipo]) er["doc-" + x.tipo] = "Cargue este documento."; });
+      if (Number(d.edad) < 18 && !d.autorizacionRepresentante) er.autorizacionRepresentante = "Una persona menor de edad necesita la autorización de su representante legal.";
       if (!d.consentimiento) er.consentimiento = "Debe autorizar el tratamiento de datos para enviar la inscripción.";
     }
     st.reg.errores = er;
@@ -309,12 +323,12 @@
   function vPanel() {
     if (!st.usuario || st.usuario.rol === "artista") return '<div class="card" style="max-width:640px"><p>El panel es para cuentas de juradx y de institución u operador.</p><div style="height:14px"></div><a class="btn" href="#inicio">IR A INGRESAR</a></div>';
     var esOp = st.usuario.rol === "operador";
-    var L = esOp ? st.lista : st.lista.filter(function (i) { return i.estado === "habilitado" || i.estado === "ganador"; });
-    var n = function (est) { return st.lista.filter(function (i) { return i.estado === est; }).length; };
-    var h = st.historico;
+    // Operador: la tabla muestra lo mismo que los gráficos (filtros de js/analitica.js).
+    var L = esOp ? HHK.analitica.filtrar(st.lista) : st.lista.filter(function (i) { return i.estado === "habilitado" || i.estado === "ganador"; });
 
-    var filas = L.map(function (i) {
-      var d = i.datos, acc = "";
+    var LV = esOp && !st.verTodas ? L.slice(0, 15) : L;
+    var filas = LV.map(function (i) {
+      var d = i.datos, acc = "", ver = (i.verificacion && i.verificacion.estado) || "pendiente";
       if (esOp) {
         if (st.motivoDe === i.id) {
           acc = '<div class="motivo"><label for="motivo-' + i.id + '">Motivo de la inhabilitación</label><textarea class="in" id="motivo-' + i.id + '" style="min-height:70px"></textarea>' +
@@ -323,7 +337,10 @@
         } else {
           acc = '<div class="acc">' + (i.estado !== "habilitado" ? '<button class="btn sec mini" data-accion="estado" data-id="' + i.id + '" data-valor="habilitado">Habilitar</button>' : "") +
             (i.estado !== "inhabilitado" ? '<button class="btn sec mini" data-accion="abrir-inh" data-id="' + i.id + '">Inhabilitar</button>' : "") +
-            (i.estado === "habilitado" ? '<button class="btn mini" data-accion="estado" data-id="' + i.id + '" data-valor="ganador">Marcar ganador</button>' : "") + "</div>";
+            (i.estado === "habilitado" ? '<button class="btn mini" data-accion="estado" data-id="' + i.id + '" data-valor="ganador">Marcar ganador</button>' : "") + "</div>" +
+            '<div class="res-acc">' + ["verificada", "no_verificada", "pendiente"].filter(function (r) { return r !== ver; }).map(function (r) {
+              return '<button class="btn sec mini" data-accion="residencia" data-id="' + i.id + '" data-valor="' + r + '">' + { verificada: "Residencia verificada", no_verificada: "No verificada", pendiente: "Volver a pendiente" }[r] + "</button>";
+            }).join("") + "</div>";
         }
       }
       var nDocs = Object.keys(i.documentos || {}).length;
@@ -331,36 +348,24 @@
         (esOp ? "<td>" + e(d.documento) + "</td>" : "") +
         "<td>" + e((d.elementos || []).join(", ")) + "</td><td>" + e(d.categoria) + "</td>" +
         '<td><span class="estado ' + i.estado + '">' + e(i.estado) + "</span>" + (i.motivo ? '<br><span class="sub">' + e(i.motivo) + "</span>" : "") + "</td>" +
-        (esOp ? "<td>" + nDocs + " de " + st.cat.documentos.length + "</td><td>" + acc + "</td>" : "") + "</tr>";
+        (esOp ? '<td><span class="estado res-' + ver + '">' + { pendiente: "Pendiente", verificada: "Verificada", no_verificada: "No verificada" }[ver] + '</span><br><span class="sub">' + e(d.localidad || "Sin dato") + (d.upz ? " · " + e(d.upz) : "") + "</span></td><td>" + nDocs + " de " + st.cat.documentos.length + "</td><td>" + acc + "</td>" : "") + "</tr>";
     }).join("");
 
-    var html = '<p class="ceja">' + (esOp ? "Panel del operador" : "Panel de juradx") + '</p><h2 class="sec">' + e(st.cat.convocatoria.nombre) + "</h2>";
-    if (esOp) {
-      html += '<div class="kpis">' +
-        '<div class="card kpi"><div class="n" style="color:var(--celeste)">' + st.lista.length + '</div><div class="l">Inscripciones recibidas</div></div>' +
-        '<div class="card kpi"><div class="n" style="color:var(--verde)">' + (n("habilitado") + n("ganador")) + '</div><div class="l">Habilitadas</div></div>' +
-        '<div class="card kpi"><div class="n" style="color:var(--rosa)">' + n("inhabilitado") + '</div><div class="l">Inhabilitadas</div></div>' +
-        '<div class="card kpi"><div class="n" style="color:var(--amarillo)">' + n("inscrito") + '</div><div class="l">Por revisar</div></div></div>' +
-        '<div class="dos"><div class="card"><h3>Por elemento</h3>' + barras(contar(st.lista, function (i) { return i.datos.elementos || []; })) + "</div>" +
-        '<div class="card"><h3>Por género</h3>' + barras(contar(st.lista, function (i) { return i.datos.genero; }), "am") +
-        '<h3 style="margin-top:18px">Por rango de edad</h3>' + barras(contar(st.lista, function (i) { return rangoEdad(i.datos.edad); }, RANGOS), "am") + "</div></div>";
-    }
-    html += '<div class="card" style="margin-top:22px"><div class="fila"><h3>' + (esOp ? "Inscripciones" : "Propuestas habilitadas") + "</h3>" +
-      (esOp ? '<button class="btn sec mini" data-accion="csv">Copiar tabla en CSV</button>' : "") + "</div>" +
-      (st.csv ? '<label for="csv" style="margin-top:12px">Datos en CSV (seleccione y copie)</label><textarea class="in" id="csv" readonly style="min-height:110px;font-size:12px">' + e(st.csv) + "</textarea>" : "") +
-      (L.length ? '<div class="tabla-x"><table class="t"><thead><tr><th>Artista</th>' + (esOp ? "<th>Documento</th>" : "") + "<th>Elemento</th><th>Categoría</th><th>Estado</th>" + (esOp ? "<th>Documentos</th><th>Acciones</th>" : "") + "</tr></thead><tbody>" + filas + "</tbody></table></div>"
-        : '<p class="vacio">Todavía no hay inscripciones para mostrar.</p>') + "</div>";
-    if (esOp && h) {
-      html += '<p class="ceja" style="margin-top:36px">Histórico 2017–2026</p><div class="dos" style="margin-top:8px">' +
-        '<div class="card"><h3>Registros por edición</h3>' + barras(h.porEdicion, "am") + '<p class="ayuda" style="margin-top:10px">' + h.total + " registros: " + h.habilitados + " habilitados, " + h.ganadores + " ganadores y " + h.inhabilitados + " inhabilitados.</p></div>" +
-        '<div class="card"><h3>Registros por elemento</h3>' + barras(h.porElemento) + "</div></div>" +
-        '<p class="ayuda" style="margin-top:10px">Cifras reales del histórico entregado por el colectivo. Las inscripciones de arriba son de prueba.</p>';
+    var html = esOp ? '<div class="an-cab"><span class="graf">TABLERO</span><span class="mano an-mano">del operador</span></div><p class="ceja">' + e(st.cat.convocatoria.nombre) + "</p>"
+      : '<p class="ceja">Panel de juradx</p><h2 class="sec">' + e(st.cat.convocatoria.nombre) + "</h2>";
+    if (esOp) html += HHK.analitica.panel(st.lista, st.historico, st.cat);
+    if (!esOp || HHK.analitica.pestana() === "revision") {
+      html += '<div class="card" style="margin-top:22px"><div class="fila"><h3>' + (esOp ? "Inscripciones (" + L.length + " de " + st.lista.length + ")" : "Propuestas habilitadas") + "</h3>" +
+        (esOp ? '<button class="btn sec mini" data-accion="csv">Copiar tabla en CSV</button>' : "") + "</div>" +
+        (st.csv ? '<label for="csv" style="margin-top:12px">Datos en CSV (seleccione y copie)</label><textarea class="in" id="csv" readonly style="min-height:110px;font-size:12px">' + e(st.csv) + "</textarea>" : "") +
+        (L.length ? '<div class="tabla-x"><table class="t"><thead><tr><th>Artista</th>' + (esOp ? "<th>Documento</th>" : "") + "<th>Elemento</th><th>Categoría</th><th>Estado</th>" + (esOp ? "<th>Residencia</th><th>Documentos</th><th>Acciones</th>" : "") + "</tr></thead><tbody>" + filas + "</tbody></table></div>" + (esOp && L.length > 15 ? '<p style="margin-top:12px"><button class="btn sec mini" data-accion="vertodas">' + (st.verTodas ? "Mostrar solo las primeras 15" : "Mostrar las " + L.length) + "</button></p>" : "")
+          : '<p class="vacio">Todavía no hay inscripciones para mostrar.</p>') + "</div>";
     }
     return html;
   }
   function hacerCsv() {
     var filas = [["nombre_artistico", "documento", "edad", "genero", "elementos", "categoria", "localidad", "estado", "motivo", "fecha"]];
-    st.lista.forEach(function (i) { var d = i.datos; filas.push([d.nombreArtistico, d.documento, d.edad, d.genero, (d.elementos || []).join(" / "), d.categoria, d.localidad, i.estado, i.motivo, i.fecha]); });
+    HHK.analitica.filtrar(st.lista).forEach(function (i) { var d = i.datos; filas.push([d.nombreArtistico, d.documento, d.edad, d.genero, (d.elementos || []).join(" / "), d.categoria, d.localidad, i.estado, i.motivo, i.fecha]); });
     return filas.map(function (f) { return f.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
   }
 
@@ -375,6 +380,7 @@
   }
 
   // ---------- eventos ----------
+  HHK.analitica.enlazar(function () { pintar(true); });
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-accion]"); if (!b) return;
     var a = b.getAttribute("data-accion"), val = b.getAttribute("data-valor"), id = b.getAttribute("data-id");
@@ -395,12 +401,17 @@
     else if (a === "abrir-inh") { st.motivoDe = id; st.errorPanel = ""; pintar(); var t = $("#motivo-" + id); if (t) t.focus(); }
     else if (a === "cancelar-inh") { st.motivoDe = null; pintar(); }
     else if (a === "confirmar-inh") { cambiar(id, "inhabilitado", $("#motivo-" + id).value); }
+    else if (a === "vertodas") { st.verTodas = !st.verTodas; var y = window.scrollY; pintar(); window.scrollTo(0, y); }
     else if (a === "estado") { cambiar(id, val, ""); }
+    else if (a === "residencia") {
+      api.verificarResidencia(id, val, "").then(function () { return api.listarInscripciones(); })
+        .then(function (l) { st.lista = l; pintar(); }).catch(function (err) { st.errorPanel = err.message; pintar(); });
+    }
     else if (a === "csv") {
       st.csv = hacerCsv(); pintar();
       try { navigator.clipboard.writeText(st.csv).then(function () { st.aviso = { tipo: "ok", texto: "Tabla copiada al portapapeles." }; pintar(); }, function () { var t = $("#csv"); if (t) t.select(); }); } catch (x) { var t2 = $("#csv"); if (t2) t2.select(); }
     }
-    else if (a === "reiniciar") { api.reiniciar().then(function () { st.usuario = null; st.reg = { paso: 0, datos: {}, insc: null, errores: {}, duplicado: null, editar: false }; st.aviso = { tipo: "ok", texto: "Se restauraron los datos de prueba." }; ir("inicio"); }); }
+    else if (a === "reiniciar") { HHK.analitica.reiniciar(); api.reiniciar().then(function () { st.usuario = null; st.reg = { paso: 0, datos: {}, insc: null, errores: {}, duplicado: null, editar: false }; st.aviso = { tipo: "ok", texto: "Se restauraron los datos de prueba." }; ir("inicio"); }); }
   });
   function cambiar(id, estado, motivo) {
     api.cambiarEstado(id, estado, motivo).then(function () { return api.listarInscripciones(); })
@@ -430,6 +441,7 @@
   });
   document.addEventListener("change", function (ev) {
     if (ev.target.matches("[data-doc]")) cargarDoc(ev.target);
+    else if (ev.target.id === "f-localidad") { recoger(); st.reg.datos.upz = ""; pintar(); } // la UPZ cambia de lista cerrada a texto
     else if (ev.target.id === "f-consentimiento" && st.reg.errores.consentimiento) { recoger(); delete st.reg.errores.consentimiento; pintar(); }
   });
   window.addEventListener("hashchange", cargarVista);

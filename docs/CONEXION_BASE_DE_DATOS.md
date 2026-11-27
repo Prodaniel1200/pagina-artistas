@@ -36,7 +36,8 @@ Todas responden JSON. Cuando hay error, respondan con un código 4xx o 5xx y
 | `enviarInscripcion` | `POST /inscripciones/mia/enviar` | token | inscripción |
 | `listarInscripciones` | `GET /inscripciones` | token (operador o juradx) | lista |
 | `cambiarEstado` | `PATCH /inscripciones/:id/estado` | `{estado, motivo}` | inscripción |
-| `historico` | `GET /estadisticas/historico` | – | cifras agregadas |
+| `verificarResidencia` | `PATCH /inscripciones/:id/residencia` | `{estado, nota}` (`pendiente`, `verificada` o `no_verificada`) | inscripción con `verificacion: {estado, fecha, por, nota}` |
+| `historico` | `GET /estadisticas/historico` | – | cifras agregadas (forma en `semilla.js`: total, unicos, porEdicionEstado, porElemento, ganadoresPorElemento, porCategoria, calidad) |
 
 El token se envía en la cabecera `Authorization: Bearer <token>`.
 
@@ -49,7 +50,9 @@ El token se envía en la cabecera `Authorization: Bearer <token>`.
              "nacionalidad": "", "discapacidad": "", "genero": "", "enfoque": "",
              "direccion": "", "barrio": "", "upz": "", "localidad": "",
              "elementos": [], "categoria": "", "integrantes": 1, "redes": "",
-             "anioInicio": 0, "trayectoria": "", "soporte": "", "consentimiento": true },
+             "anioInicio": 0, "alcance": 0, "trayectoria": "", "soporte": "",
+             "certEmisor": "", "certFecha": "", "autorizacionRepresentante": false, "consentimiento": true },
+  "verificacion": { "estado": "pendiente", "fecha": "", "por": "", "nota": "" },
   "documentos": { "identidad": { "nombre": "cedula.pdf", "tamano": 120000, "fecha": "2026-11-16" } }
 }
 ```

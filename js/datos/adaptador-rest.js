@@ -49,6 +49,7 @@ HHK.adaptadorRest = (function () {
 
     listarInscripciones: function () { return pedir("GET", "/inscripciones"); },
     cambiarEstado: function (id, estado, motivo) { return pedir("PATCH", "/inscripciones/" + id + "/estado", { estado: estado, motivo: motivo }); },
+    verificarResidencia: function (id, estado, nota) { return pedir("PATCH", "/inscripciones/" + id + "/residencia", { estado: estado, nota: nota }); },
     historico: function () { return pedir("GET", "/estadisticas/historico"); },
 
     reiniciar: function () { return Promise.resolve(true); }
